@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Well's Pact: Dungeons</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&display=swap">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 /* Layout: a one-screen card table. Foe above, you below, actions between, hand at the foot. Single dark look: the inside of the Well. */
 :root{
@@ -185,9 +186,8 @@ for(const id of ['ELF_01','ELF_04','ELF_05','ELF_08','ELF_11']) CARDS[id].abilit
 for(const id of ['DWA_01','DWA_04','DWA_09','DWA_10']) CARDS[id].ability='guard';
 for(const id of ['HUM_01','HUM_04','HUM_07','HUM_10','HUM_11']) CARDS[id].ability='formation';
 for(const id of ['ORC_02','ORC_04','ORC_08','ORC_11']) CARDS[id].ability='rage';
-// Number shown to players, e.g. ELF_04 -> FOR_04
+
 const showId=id=>FACTIONS[id.slice(0,3)].code+id.slice(3);
-// Cards with a chosen painting take its name (shortened or reworked when long).
 const PAINTINGS={
   ELF_01:['Pan the Fisher','Two Fishing Pans','Arnold Böcklin'],
   ELF_06:['Beech Forest','Beech Forest in Switzerland','Ivan Shishkin'],
@@ -205,7 +205,6 @@ const PAINTINGS={
 };
 for(const [id,[name,painting,artist]] of Object.entries(PAINTINGS)) Object.assign(CARDS[id],{oldName:CARDS[id].name,name,painting,artist});
 
-// Find the card a picture file belongs to: by card number, card name or painting title.
 const plain=t=>' '+t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bthe\b/g,' ').replace(/\s+/g,' ').trim()+' ';
 function toId(file){
   const base=file.replace(/\.[a-z0-9]+$/i,'');
@@ -232,7 +231,6 @@ function newGame({factions, rules={}, seed=Date.now(), first=0}){
     g.players.push({faction:f, hp:g.rules.hp, deck, hand:deck.splice(0,3), board:[], discard:[], turns:0, essence:0, cap:0, sacrificed:false, attacked:false});
   }
   g.players[1-first].hp+=g.rules.secondHP;
-  // catchUp: the player going second draws an extra card and has +1 Essence every turn
   if(g.rules.catchUp) g.players[1-first].hand.push(g.players[1-first].deck.shift());
   startTurn(g);
   return g;
@@ -244,7 +242,6 @@ const say = (g,text)=>{ g.log.push({turn:g.turn, who:g.active, text}); };
 
 function draw(g,pi){
   const p=g.players[pi];
-  // The rules don't cover an empty deck: reshuffle the discard pile.
   if(!p.deck.length && p.discard.length){ p.deck=p.discard.splice(0); shuffle(p.deck,g.rand); g.stats.reshuffles[pi]++; say(g,'Discard pile reshuffled into the deck.'); }
   if(p.deck.length) p.hand.push(p.deck.shift());
 }
@@ -252,7 +249,7 @@ function startTurn(g){
   g.turn++;
   const p=me(g);
   p.turns++; p.cap=Math.min(6,p.turns)+(g.rules.catchUp&&g.active!==g.first?1:0); p.essence=p.cap;
-  p.sacrificed=false; p.attacked=false; // attacked: the combat phase has begun
+  p.sacrificed=false; p.attacked=false;
   for(const c of p.board) c.acted=false;
   draw(g,g.active);
 }
@@ -298,7 +295,6 @@ function canAttack(g,uid){
   const p=me(g), c=p.board.find(x=>x.uid===uid);
   return !!c && g.winner===null && !c.acted && c.born<g.turn;
 }
-// Why this creature cannot attack the enemy player, or '' if it can.
 function faceBlock(g,c){
   const theirs=foe(g).board;
   if(!theirs.length) return '';
@@ -307,7 +303,6 @@ function faceBlock(g,c){
   return '';
 }
 const canFace = (g,uid)=>canAttack(g,uid) && !faceBlock(g,me(g).board.find(x=>x.uid===uid));
-// Stat used in a duel, with Formation and Rage included.
 function duelStat(board,c,s,attacking){
   let v=statOf(c,s);
   if(ability(c)==='formation' && board.length>1) v+=2;
@@ -327,7 +322,6 @@ function attackFace(g,uid,stat){
   damage(g,1-g.active,n);
   return {kind:'face', n, stat, att:c.cardId};
 }
-// Exact odds over the 144 die combinations.
 const ODDS=new Map();
 function odds(a,d){
   const key=a-d; if(ODDS.has(key)) return ODDS.get(key);
@@ -344,7 +338,8 @@ function attackCreature(g,uid,defUid,stat){
   const A=me(g), D=foe(g);
   const a=A.board.find(x=>x.uid===uid), d=D.board.find(x=>x.uid===defUid);
   if(!d) return null;
-  const ra=1+Math.floor(g.rand()*12), rd=1+Math.floor(g.rand()*12);
+  const randFn=g.rand||Math.random;
+  const ra=1+Math.floor(randFn()*12), rd=1+Math.floor(randFn()*12);
   const sa=duelStat(A.board,a,stat,true), sd=duelStat(D.board,d,stat,false), ta=sa+ra/2, td=sd+rd/2, diff=Math.abs(ta-td);
   A.attacked=true; a.acted=true; g.stats.duels[g.active]++;
   const res={kind:'duel', stat, att:a.cardId, def:d.cardId, ra, rd, sa, sd, ta, td, diff, outcome:ta>td?'win':ta<td?'loss':'tie'};
@@ -363,7 +358,6 @@ function attackCreature(g,uid,defUid,stat){
 const total = c=>STATS.reduce((n,s)=>n+CARDS[c].stats[s],0);
 const bestStat = c=>STATS.reduce((a,s)=>statOf(c,s)>statOf(c,a)?s:a,'STR');
 const ready = g=>me(g).board.filter(c=>canAttack(g,c.uid));
-// Direct attack that starts a winning sequence: all creatures able to hit the player add up to its HP.
 function lethal(g){
   const able=ready(g).filter(c=>canFace(g,c.uid)).map(c=>({c,s:bestStat(c)}));
   const sum=able.reduce((n,x)=>n+faceDamage(x.c,x.s),0);
@@ -371,20 +365,17 @@ function lethal(g){
   able.sort((x,y)=>faceDamage(y.c,y.s)-faceDamage(x.c,x.s));
   return {type:'face',uid:able[0].c.uid,stat:able[0].s};
 }
-// Brawl Bot, following the priority loop in the rules document, applied creature by creature.
-// Turn order is Summon then Combat, so step 4 (summon) runs first. Returns one action at a time.
 function brawlAction(g, mem){
   const p=me(g);
   if(g.winner!==null) return {type:'end'};
   if(!p.attacked && !mem.summoned){
-    const L=lethal(g); if(L) return L;                                   // 1. lethal
+    const L=lethal(g); if(L) return L;
     const creatures=p.hand.map((id,i)=>({id,i})).filter(x=>CARDS[x.id].type==='creature');
     const strongest=list=>list.sort((a,b)=>total(b.id)-total(a.id))[0];
     const room=p.board.length<g.rules.boardLimit;
     const now=strongest(creatures.filter(x=>CARDS[x.id].cost<=p.essence));
     const short=strongest(creatures.filter(x=>CARDS[x.id].cost===p.essence+1));
     if(room && short && !p.sacrificed && p.hand.length>=2 && (!now || total(short.id)>total(now.id))){
-      // discard a spell if holding one, otherwise the weakest other card
       const others=p.hand.map((id,i)=>({id,i})).filter(x=>x.i!==short.i);
       others.sort((a,b)=>(CARDS[a.id].type==='spell'?-1:total(a.id))-(CARDS[b.id].type==='spell'?-1:total(b.id)));
       return {type:'sacrifice', i:others[0].i};
@@ -400,14 +391,14 @@ function brawlAction(g, mem){
       const av=duelStat(p.board,a,s,true), dv=duelStat(foe(g).board,d,s,false);
       const v=(av-dv)*100+best(d)+(ability(d)==='guard'?50:0);
       const duel={v,type:'duel',uid:a.uid,def:d.uid,stat:s};
-      if(best(a)>=best(d) && av>=dv && (!pick||v>pick.v)) pick=duel;      // 2. board control
+      if(best(a)>=best(d) && av>=dv && (!pick||v>pick.v)) pick=duel;
       if(odds(av,dv).win>=0.5 && (!risky||v>risky.v)) risky=duel;
     }
     if(pick) return pick;
-    if(canFace(g,a.uid)) return {type:'face', uid:a.uid, stat:bestStat(a)}; // 3. direct attack
-    if(risky) return risky;                                              // otherwise only a fair fight
+    if(canFace(g,a.uid)) return {type:'face', uid:a.uid, stat:bestStat(a)};
+    if(risky) return risky;
   }
-  if(!mem.played && !p.board.length && !mem.drew){ mem.drew=true; return {type:'draw'}; } // 4. fallback
+  if(!mem.played && !p.board.length && !mem.drew){ mem.drew=true; return {type:'draw'}; }
   return {type:'end'};
 }
 function apply(g,a){
@@ -452,12 +443,164 @@ async function addArt(files){
 }
 
 /* ---- state ---- */
-const setup=Object.assign({mode:'bot',you:'ELF',them:'ORC',first:'random',catchUp:false,hp:20},store.get('wp-setup2',{}));
+const setup=Object.assign({mode:'bot',you:'ELF',them:'ORC',first:'random',catchUp:false,hp:20,joinCode:''},store.get('wp-setup2',{}));
 let screen='setup', G=null, sel=null, flash=null, note='', busy=false, game=0;
-const human=()=>setup.mode==='bot'?0:G.active;
+let net={peer:null, conn:null, role:null, code:'', status:'', myIdx:0};
+const isOnline=()=>setup.mode==='host'||setup.mode==='join';
+const human=()=>setup.mode==='bot'?0:(isOnline()?net.myIdx:G.active);
 const botTurnNow=()=>setup.mode==='bot'&&G.active===1;
-const label=i=>setup.mode==='bot'?(i===0?'You':'Brawl Bot'):`Player ${i+1}`;
+const label=i=>{
+  if(setup.mode==='bot') return i===0?'You':'Brawl Bot';
+  if(isOnline()) return i===net.myIdx?'You':'Opponent';
+  return `Player ${i+1}`;
+};
 const fname=i=>FACTIONS[G.players[i].faction].name;
+
+/* ---- online peer-to-peer WebRTC room sync (PeerJS) ---- */
+function closeNet(){
+  try{ net.conn?.close(); }catch(e){}
+  try{ net.peer?.destroy(); }catch(e){}
+  net={peer:null, conn:null, role:null, code:'', status:'', myIdx:0};
+}
+function makeRoomCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({length:4},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+function sendNet(msg){
+  if(net.conn && net.conn.open){
+    try{ net.conn.send(msg); }catch(e){}
+  }
+}
+function syncStateToGuest(){
+  if(net.role==='host' && G){
+    const {rand, ...cleanState}=G;
+    sendNet({type:'state', G:cleanState, note, flash});
+  }
+}
+function hostOnlineRoom(){
+  closeNet();
+  if(typeof Peer==='undefined'){ net.status='PeerJS failed to load. Check internet connection.'; return render(); }
+  const code=makeRoomCode();
+  net.role='host'; net.code=code; net.myIdx=0; net.status='Creating online room…';
+  render();
+  const peer=new Peer('wellspact-'+code);
+  net.peer=peer;
+  peer.on('open',()=>{
+    net.status=`Room ${code} ready! Share this code with Player 2.`;
+    render();
+  });
+  peer.on('connection',conn=>{
+    net.conn=conn;
+    net.status='Opponent connected! Waiting for their biome…';
+    render();
+    conn.on('data',msg=>handleNetMessage(msg));
+    conn.on('close',()=>{
+      if(screen==='game'){ note='Opponent disconnected.'; render(); }
+      else { net.status='Opponent disconnected.'; render(); }
+    });
+  });
+  peer.on('error',err=>{
+    net.status=`Room error: ${err.type}. Try creating a new room.`;
+    render();
+  });
+}
+function joinOnlineRoom(){
+  closeNet();
+  const code=(setup.joinCode||'').trim().toUpperCase();
+  if(code.length<4){ net.status='Enter the 4-character room code from Player 1.'; return render(); }
+  if(typeof Peer==='undefined'){ net.status='PeerJS failed to load. Check internet connection.'; return render(); }
+  net.role='join'; net.code=code; net.myIdx=1; net.status=`Connecting to room ${code}…`;
+  render();
+  const peer=new Peer();
+  net.peer=peer;
+  peer.on('open',()=>{
+    const conn=peer.connect('wellspact-'+code,{reliable:true});
+    net.conn=conn;
+    conn.on('open',()=>{
+      net.status='Connected! Starting match…';
+      render();
+      conn.send({type:'hello', faction:setup.you});
+    });
+    conn.on('data',msg=>handleNetMessage(msg));
+    conn.on('close',()=>{
+      if(screen==='game'){ note='Host disconnected.'; render(); }
+      else { net.status='Disconnected from host.'; render(); }
+    });
+    conn.on('error',()=>{
+      net.status='Could not connect. Check the room code and try again.';
+      render();
+    });
+  });
+  peer.on('error',err=>{
+    net.status=`Connection error: ${err.type}. Check the room code.`;
+    render();
+  });
+}
+async function handleNetMessage(msg){
+  if(!msg || typeof msg!=='object') return;
+  if(msg.type==='hello' && net.role==='host'){
+    game++; busy=false; sel=null; note=''; overlay.innerHTML=''; app.style.visibility='';
+    const first=setup.first==='random'?(Math.random()<.5?0:1):+setup.first;
+    G=newGame({factions:[setup.you, msg.faction||'ORC'], first, seed:Math.floor(Math.random()*2**31),
+      rules:{catchUp:setup.catchUp, hp:setup.hp}});
+    note=G.active===0?'You go first.':'Opponent goes first.';
+    screen='game'; render(); window.scrollTo(0,0);
+    syncStateToGuest();
+  }
+  else if(msg.type==='state' && net.role==='join'){
+    const prevTurn=G?.turn;
+    G=msg.G;
+    if(prevTurn!==G.turn) sel=null;
+    note=msg.note||''; flash=msg.flash??null;
+    screen='game'; render();
+    if(G.winner!==null && !busy){ busy=true; await finish(); busy=false; }
+  }
+  else if(msg.type==='duel_fx' && net.role==='join'){
+    await showDuel(msg.res, msg.who);
+    render();
+  }
+  else if(msg.type==='rematch'){
+    if(net.role==='host'){
+      game++; busy=false; sel=null; note=''; overlay.innerHTML='';
+      const first=setup.first==='random'?(Math.random()<.5?0:1):+setup.first;
+      G=newGame({factions:[G.players[0].faction, G.players[1].faction], first, seed:Math.floor(Math.random()*2**31),
+        rules:{catchUp:setup.catchUp, hp:setup.hp}});
+      note=G.active===0?'You go first.':'Opponent goes first.';
+      screen='game'; render(); syncStateToGuest();
+    } else {
+      sendNet({type:'rematch'});
+    }
+  }
+  else if(msg.type==='action' && net.role==='host' && G && G.active===1 && G.winner===null){
+    const a=msg.action;
+    if(a.type==='end'){
+      endTurn(G); sel=null; note='Your turn.';
+      render(); syncStateToGuest();
+    } else if(a.type==='duel'){
+      const r=attackCreature(G, a.uid, a.def, a.stat);
+      if(r){
+        note=G.log[G.log.length-(G.winner===null?1:2)].text;
+        sendNet({type:'duel_fx', res:r, who:1});
+        await showDuel(r, 1);
+        syncStateToGuest();
+        if(G.winner!==null) return finish();
+        render();
+      }
+    } else if(a.type==='face'){
+      const r=attackFace(G, a.uid, a.stat);
+      if(r){
+        flash=0; note=G.log[G.log.length-(G.winner===null?1:2)].text;
+        render(); syncStateToGuest();
+        if(G.winner!==null) return finish();
+      }
+    } else {
+      if(apply(G, a)){
+        note=G.log[G.log.length-1].text;
+        render(); syncStateToGuest();
+      }
+    }
+  }
+}
 
 /* ---- card markup ---- */
 function cardHTML(id,{inst,cls='',data='',tag='button'}={}){
@@ -479,18 +622,46 @@ const seg=(key,opts)=>`<div class="row">${opts.map(([v,t])=>`<button data-set="$
 function setupHTML(){
   const hist=store.get('wp-games2',[]);
   const avg=hist.length?(hist.reduce((n,g)=>n+g.rounds,0)/hist.length).toFixed(1):0;
+  const online=isOnline();
   return `<div class="stack">
   <header class="stack" style="gap:2px"><h1>The Well's Pact</h1><p class="dim">Dungeons · core combat prototype. Shop Phase and Shop Dice are off.</p></header>
   <section class="panel stack">
-    ${seg('mode',[['bot','Solo vs Brawl Bot'],['duo','Two players, one screen']])}
-    <h3>${setup.mode==='bot'?'Your biome':'Player 1 biome'}</h3>${facPicker('you')}
-    <h3>${setup.mode==='bot'?"Brawl Bot's biome":'Player 2 biome'}</h3>${facPicker('them')}
-    <h3>Who goes first</h3>${seg('first',[['random','Coin flip'],['0',setup.mode==='bot'?'You':'Player 1'],['1',setup.mode==='bot'?'Brawl Bot':'Player 2']])}
-    <div class="row">
-      <button class="primary" data-act="start">Start match</button>
-      <button data-act="sim100">Simulate 100 matches</button>
-    </div>
-    ${setup.simReport?`<div class="panel stack" style="background:var(--well);gap:8px"><h3>100-Match Balance Playtest (${FACTIONS[setup.you].name} vs ${FACTIONS[setup.them].name})</h3><p class="small">${setup.simReport}</p><div class="row"><button data-act="copysim">Copy balance report</button></div></div>`:''}
+    ${seg('mode',[['bot','Solo vs Brawl Bot'],['duo','Two players, one screen'],['host','Host Online'],['join','Join Online']])}
+    <h3>${setup.mode==='bot'?'Your biome':online?'Your biome':'Player 1 biome'}</h3>${facPicker('you')}
+    ${!online?`<h3>${setup.mode==='bot'?"Brawl Bot's biome":'Player 2 biome'}</h3>${facPicker('them')}`:''}
+    ${setup.mode!=='join'?`<h3>Who goes first</h3>${seg('first',[['random','Coin flip'],['0',setup.mode==='bot'?'You':online?'Host (You)':'Player 1'],['1',setup.mode==='bot'?'Brawl Bot':online?'Opponent':'Player 2']])}`:''}
+    ${setup.mode==='host'?`
+      <div class="panel stack" style="background:var(--well);gap:10px">
+        <h3>Online Room Lobby</h3>
+        ${net.code?`
+          <div class="row" style="justify-content:space-between">
+            <div><span class="small dim">Room Code:</span> <b style="font:400 1.8rem/1 var(--display);color:var(--brass);letter-spacing:.12em">${net.code}</b></div>
+            <button data-act="copycode">Copy Room Code</button>
+          </div>
+        `:''}
+        <p class="small">${net.status||'Pick your biome and rules, then create a room to get a 4-letter code for your opponent.'}</p>
+        <div class="row">
+          <button class="primary" data-act="hostroom">${net.code?'New Room Code':'Create Online Room'}</button>
+          ${net.code?'<button data-act="cancelnet">Cancel</button>':''}
+        </div>
+      </div>
+    `:setup.mode==='join'?`
+      <div class="panel stack" style="background:var(--well);gap:10px">
+        <h3>Join Online Room</h3>
+        <div class="row">
+          <input type="text" id="joincode" maxlength="6" placeholder="4-letter code (e.g. K8P4)" value="${setup.joinCode||''}" style="text-transform:uppercase;font:700 1.1rem monospace;letter-spacing:.15em;width:210px;background:var(--stone2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px 12px">
+          <button class="primary" data-act="joinroom">Join Room</button>
+          ${net.peer?'<button data-act="cancelnet">Cancel</button>':''}
+        </div>
+        <p class="small">${net.status||'Enter the 4-character room code shared by the host.'}</p>
+      </div>
+    `:`
+      <div class="row">
+        <button class="primary" data-act="start">Start match</button>
+        <button data-act="sim100">Simulate 100 matches</button>
+      </div>
+    `}
+    ${setup.simReport&&!online?`<div class="panel stack" style="background:var(--well);gap:8px"><h3>100-Match Balance Playtest (${FACTIONS[setup.you].name} vs ${FACTIONS[setup.them].name})</h3><p class="small">${setup.simReport}</p><div class="row"><button data-act="copysim">Copy balance report</button></div></div>`:''}
   </section>
   <section class="panel stack">
     <h2>Combat rules</h2>
@@ -526,6 +697,7 @@ function heroHTML(i,targetable){
 function midHTML(){
   const h=human(), p=G.players[h];
   if(botTurnNow()) return `<b>Brawl Bot's turn</b><span>${note||'Thinking…'}</span>`;
+  if(isOnline() && G.active!==h) return `<b>Opponent's turn (${fname(G.active)})</b><span class="small dim">${note||'Waiting for opponent to play…'}</span>`;
   const end=`<button data-act="end">End turn</button>`;
   if(sel?.kind==='hand'){
     const id=p.hand[sel.i], c=CARDS[id], spell=c.type==='spell';
@@ -612,10 +784,14 @@ async function finish(){
   render();
   const s=G.stats, w=G.winner;
   const row=(t,a)=>`<tr><td>${t}</td><td>${a[0]}</td><td>${a[1]}</td></tr>`;
-  const v=await modal(`<h2>${setup.mode==='bot'?(w===0?'You win':'Brawl Bot wins'):`Player ${w+1} wins`}</h2><p>The ${fname(w)} deck took the match on turn ${Math.ceil(G.turn/2)}.</p>
+  const winTitle=isOnline()?(w===net.myIdx?'You win!':'Opponent wins'):(setup.mode==='bot'?(w===0?'You win':'Brawl Bot wins'):`Player ${w+1} wins`);
+  const v=await modal(`<h2>${winTitle}</h2><p>The ${fname(w)} deck took the match on turn ${Math.ceil(G.turn/2)}.</p>
     <div class="tablewrap" style="width:100%"><table><tr><th></th><th>${label(0)}</th><th>${label(1)}</th></tr>${row('Direct damage',s.face)}${row('Duel damage',s.duel)}${row('Spells cast',s.spells)}${row('Sacrifices',s.sacrifices)}</table></div>
     <div class="row" style="justify-content:center"><button class="primary" data-m="again">Rematch</button><button data-m="setup">New setup</button><button data-m="copy">Copy playtest report</button></div>`);
-  if(v==='again') start(); else { screen='setup'; render(); }
+  if(v==='again'){
+    if(isOnline()){ sendNet({type:'rematch'}); if(net.role==='host') handleNetMessage({type:'rematch'}); }
+    else start();
+  } else { closeNet(); screen='setup'; render(); }
 }
 async function handOver(){
   if(setup.mode!=='duo') return;
@@ -625,6 +801,13 @@ async function handOver(){
   app.style.visibility='';
 }
 async function passTurn(){
+  if(isOnline()){
+    if(G.active!==net.myIdx) return;
+    sel=null; note='Waiting for opponent…';
+    if(net.role==='host'){ endTurn(G); render(); syncStateToGuest(); }
+    else { sendNet({type:'action', action:{type:'end'}}); render(); }
+    return;
+  }
   const my=game; endTurn(G); sel=null; note='';
   if(setup.mode==='duo'){ render(); await handOver(); render(); return; }
   if(G.active===1) await botTurn(my); else render();
@@ -646,9 +829,27 @@ async function botTurn(my){
   endTurn(G); busy=false; note=did?`<b>Brawl Bot:</b> ${did}`:''; render();
 }
 async function doAttack(stat){
+  if(isOnline() && net.role==='join'){
+    if(G.active!==net.myIdx) return;
+    const action=sel.target==='face'?{type:'face',uid:sel.uid,stat}:{type:'duel',uid:sel.uid,def:sel.target,stat};
+    sel=null; note='Resolving attack…';
+    sendNet({type:'action', action});
+    render();
+    return;
+  }
   const my=game; busy=true;
-  if(sel.target==='face'){ const target=1-G.active; attackFace(G,sel.uid,stat); sel=null; flash=target; note=G.log[G.log.length-(G.winner===null?1:2)].text; render(); await wait(600); }
-  else { const who=G.active, r=attackCreature(G,sel.uid,sel.target,stat); sel=null; await showDuel(r,who); note=G.log[G.log.length-(G.winner===null?1:2)].text; }
+  if(sel.target==='face'){
+    const target=1-G.active; attackFace(G,sel.uid,stat); sel=null; flash=target;
+    note=G.log[G.log.length-(G.winner===null?1:2)].text;
+    render(); syncStateToGuest(); await wait(600);
+  }
+  else {
+    const who=G.active, r=attackCreature(G,sel.uid,sel.target,stat); sel=null;
+    if(isOnline()) sendNet({type:'duel_fx', res:r, who});
+    await showDuel(r,who);
+    note=G.log[G.log.length-(G.winner===null?1:2)].text;
+    syncStateToGuest();
+  }
   if(my!==game) return;
   busy=false;
   if(G.winner!==null) return finish();
@@ -668,29 +869,46 @@ async function start(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   const d=b.dataset;
-  if(d.set){ const [k,v]=d.set.split(':'); setup[k]=v; store.set('wp-setup2',setup); return render(); }
+  if(d.set){ const [k,v]=d.set.split(':'); if(k==='mode') closeNet(); setup[k]=v; store.set('wp-setup2',setup); return render(); }
   if(d.act==='start') return start();
+  if(d.act==='hostroom') return hostOnlineRoom();
+  if(d.act==='joinroom') return joinOnlineRoom();
+  if(d.act==='cancelnet'){ closeNet(); return render(); }
+  if(d.act==='copycode'){ copyToClipboardFallback(net.code); b.textContent='Copied!'; setTimeout(()=>b.textContent='Copy Room Code',1500); return; }
   if(d.act==='sim100') return runSim100();
   if(d.act==='copysim'){ copyToClipboardFallback(setup.simReport); b.textContent='Copied'; return; }
   if(d.act==='clearhist'){ store.set('wp-games2',[]); return render(); }
-  if(d.act==='quit'){ game++; busy=false; overlay.innerHTML=''; screen='setup'; return render(); }
+  if(d.act==='quit'){ game++; busy=false; overlay.innerHTML=''; closeNet(); screen='setup'; return render(); }
   if(screen!=='game'||busy||botTurnNow()||G.winner!==null) return;
+  if(isOnline() && G.active!==net.myIdx) return;
   const p=G.players[G.active];
   if(d.hand!=null){ sel=sel?.kind==='hand'&&sel.i===+d.hand?null:{kind:'hand',i:+d.hand}; }
   else if(d.mine!=null){
     const uid=+d.mine;
-    if(sel?.kind==='hand'&&CARDS[p.hand[sel.i]].type==='spell'){ if(play(G,sel.i,uid)){ note=G.log[G.log.length-1].text; sel=null; } }
+    if(sel?.kind==='hand'&&CARDS[p.hand[sel.i]].type==='spell'){
+      if(isOnline()&&net.role==='join'){ sendNet({type:'action',action:{type:'play',i:sel.i,target:uid}}); sel=null; }
+      else if(play(G,sel.i,uid)){ note=G.log[G.log.length-1].text; sel=null; syncStateToGuest(); }
+    }
     else if(canAttack(G,uid)) sel={kind:'att',uid,target:null};
     else { const c=p.board.find(c=>c.uid===uid); note=`${CARDS[c.cardId].name} ${c.acted?'has already attacked this turn.':'has to wait a turn.'}`; }
   }
   else if(d.foe!=null){ if(sel?.kind==='att') sel.target=+d.foe; }
   else if(d.act==='face') sel.target='face';
   else if(d.stat) return doAttack(d.stat);
-  else if(d.act==='summon'){ if(play(G,sel.i)){ note=G.log[G.log.length-1].text; sel=null; } }
-  else if(d.act==='sac'){ if(sacrifice(G,sel.i)){ note=G.log[G.log.length-1].text; sel=null; } }
+  else if(d.act==='summon'){
+    if(isOnline()&&net.role==='join'){ sendNet({type:'action',action:{type:'play',i:sel.i}}); sel=null; }
+    else if(play(G,sel.i)){ note=G.log[G.log.length-1].text; sel=null; syncStateToGuest(); }
+  }
+  else if(d.act==='sac'){
+    if(isOnline()&&net.role==='join'){ sendNet({type:'action',action:{type:'sacrifice',i:sel.i}}); sel=null; }
+    else if(sacrifice(G,sel.i)){ note=G.log[G.log.length-1].text; sel=null; syncStateToGuest(); }
+  }
   else if(d.act==='cancel') sel=null;
   else if(d.act==='end') return passTurn();
   render();
+});
+app.addEventListener('input',e=>{
+  if(e.target.id==='joincode'){ setup.joinCode=e.target.value.toUpperCase(); store.set('wp-setup2',setup); }
 });
 app.addEventListener('change',e=>{
   const t=e.target;
