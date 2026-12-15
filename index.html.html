@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Well's Pact: Dungeons</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&display=swap">
+<style>
+/* Layout: a one-screen card table. Foe above, you below, actions between, hand at the foot. Single dark look: the inside of the Well. */
+:root{
+  color-scheme:dark;
+  --well:#0e1a1f; --stone:#17262d; --stone2:#20343c; --line:#36505a; --ink:#e8eee9; --dim:#93a9ab;
+  --brass:#d9ad4e; --vellum:#d9dfd2; --vink:#1c2a2c; --blood:#d4573f; --good:#6fbf8b;
+  --ELF:#4f8f5f; --DWA:#c0722f; --HUM:#4a72c4; --ORC:#a1403f;
+  --display:'IM Fell English SC','IM Fell English',Georgia,serif; --body:'Alegreya Sans',system-ui,sans-serif;
+  --cw:clamp(102px,26vw,124px);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:0;background:radial-gradient(ellipse at 50% 45%,#1b3038 0,var(--well) 68%) fixed var(--well);color:var(--ink);font:16px/1.4 var(--body);min-height:100%}
+.wrap{max-width:900px;margin:0 auto;padding-block:14px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,8vw,3.2rem);line-height:1.05}
+h2{font-size:1.4rem} h3{font-size:1.05rem;color:var(--brass)}
+p{margin:0;max-width:65ch}
+.dim{color:var(--dim)} .small{font-size:.86rem}
+button{font:700 1rem var(--body);color:var(--ink);background:var(--stone2);border:1px solid var(--line);border-radius:4px;padding:9px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--brass)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--brass);border-color:var(--brass);color:#231a06}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+select,input[type=file]{font:500 1rem var(--body);color:var(--ink);background:var(--stone2);border:1px solid var(--line);border-radius:4px;padding:8px;max-width:100%}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* setup */
+.panel{background:var(--stone);border:1px solid var(--line);border-radius:6px;padding:16px}
+.facs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.facs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fac{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-bottom:4px solid var(--f)}
+.fac svg{width:36px;height:36px;color:var(--f)}
+button[aria-pressed=true]{background:#33505a;border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+button.fac[aria-pressed=true]{border-bottom-color:var(--f)}
+label.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+label.chk input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--brass);flex:none}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;font-weight:500}
+td:first-child,th:first-child{text-align:left} th{color:var(--dim);font-weight:700}
+/* table */
+.hero{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--stone);border:1px solid var(--line);border-left:6px solid var(--f);border-radius:4px;padding:7px 12px}
+.hero .hp{font:400 2rem/1 var(--display);min-width:2.6ch;font-variant-numeric:tabular-nums}
+.hero .who{flex:1;min-width:0}
+.hero .bar{height:5px;background:#0006;margin-top:3px}.hero .bar i{display:block;height:100%;background:var(--f);transition:width .4s}
+div.hero{cursor:default}
+.hero.target{border-color:var(--blood);box-shadow:0 0 0 2px var(--blood)}
+.hero.hit{animation:hit .6s}
+@keyframes hit{20%{background:var(--blood)}}
+.pips{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:92px}
+.pips i{width:11px;height:11px;border-radius:50%;border:1px solid var(--brass)} .pips i.on{background:var(--brass)}
+.board{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;min-height:calc(var(--cw)*1.42);padding:8px 0}
+.empty{color:var(--dim);font-style:italic;font-size:.9rem}
+.mid{background:var(--stone2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:92px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.stats4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stats4 button{padding:6px 2px;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.stats4 b{font-size:1.1rem} .stats4 small{font-weight:500;color:var(--dim)}
+.hand{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 8px;min-height:calc(var(--cw)*1.42 + 20px)}
+/* card */
+.card{width:var(--cw);flex:none;display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--stone);border:2px solid var(--f);border-radius:7px;text-align:center;position:relative;font-weight:500}
+.card .art{height:calc(var(--cw)*.68);background:var(--vellum);color:var(--f);display:grid;place-items:center;position:relative;overflow:hidden}
+.card .art svg{width:52%;height:78%}
+.card .art img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.card .art span{position:absolute;bottom:1px;right:3px;font-size:.6rem;color:var(--vink);opacity:.65}
+.card .nm{font:400 .84rem/1.05 var(--display);height:2.4em;display:grid;place-items:center;padding:0 3px;background:var(--f);color:#fff}
+.card .st{display:grid;grid-template-columns:repeat(4,1fr);font-variant-numeric:tabular-nums;padding:3px 1px}
+.card .st div{display:flex;flex-direction:column;line-height:1.05}
+.card .st small{font-size:.56rem;color:var(--dim)} .card .st b{font-size:.95rem} .card .st .up b{color:var(--brass)}
+.card .kw{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brass);min-height:1.35em;line-height:1.35em;background:#0004}
+.card .st .terror b,.card .st .terror small{color:#ff8a70}
+ul.rules{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.card .sp{font-size:.82rem;padding:5px 2px;min-height:2.35rem;color:var(--brass);font-weight:700}
+.card .cost{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--brass);color:#231a06;font:700 .95rem/24px var(--body);z-index:1}
+.card.sel{box-shadow:0 0 0 3px var(--brass);transform:translateY(-5px)}
+.card.target{box-shadow:0 0 0 3px var(--blood)}
+.card.off{filter:saturate(.35) brightness(.75)}
+.card .zz{position:absolute;top:3px;right:3px;font-size:.62rem;background:#000b;padding:1px 5px;border-radius:3px;z-index:1}
+/* overlay */
+.over{position:fixed;inset:0;background:#050b0eee;display:grid;place-items:center;z-index:20;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto}
+.over .box{width:min(460px,100%);background:var(--stone);border:1px solid var(--brass);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;max-height:100%;overflow:auto}
+.duel{display:flex;gap:18px;justify-content:center;align-items:flex-start}
+.side{display:flex;flex-direction:column;align-items:center;gap:6px}
+.die{width:54px;height:60px;display:grid;place-items:center;background:var(--vellum);color:var(--vink);font:400 1.5rem var(--display);clip-path:polygon(50% 0,100% 27%,100% 73%,50% 100%,0 73%,0 27%)}
+.die.rolling{animation:roll .12s linear infinite}
+@keyframes roll{50%{transform:rotate(14deg)}}
+.total{font:400 1.9rem/1 var(--display);font-variant-numeric:tabular-nums}
+.lose{opacity:.45}
+details{background:var(--stone);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+summary{cursor:pointer;font-weight:700}
+ol.log{margin:8px 0 0;padding-left:0;list-style:none;max-height:220px;overflow:auto;font-size:.9rem;color:var(--dim)}
+textarea{width:100%;height:120px;background:var(--well);color:var(--ink);border:1px solid var(--line);font:.8rem monospace}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap"><main id="app"></main></div><div id="overlay"></div>
+<script>
+// Stats order: [cost, STR, SKL, MAG, FEAR]. Transcribed from the four deck PDFs.
+const STATS = ['STR','SKL','MAG','FEAR'];
+const FACTIONS = {
+  ELF:{name:'Forest',code:'FOR',ability:'sneak'}, DWA:{name:'Mountain',code:'MOU',ability:'guard'},
+  HUM:{name:'Plains',code:'PLA',ability:'formation'}, ORC:{name:'Abyss',code:'ABY',ability:'rage'}
+};
+const CARDS = {};
+function C(id,name,cost,s,k,m,f,artist,tale){ CARDS[id]={id,name,cost,type:'creature',stats:{STR:s,SKL:k,MAG:m,FEAR:f},artist,tale}; }
+function S(id,name,cost,buff,artist,tale,note){ CARDS[id]={id,name,cost,type:'spell',buff,artist,tale,note}; }
+C('ELF_01','Forest Scout',1,2,4,2,1,'Arthur Rackham','She hears a snapped twig three leagues before the boots arrive.');
+C('ELF_02','Moon Sprite',1,1,3,4,1,'Edmund Dulac','Born from silver dew, fading before dawn.');
+C('ELF_03','Willow Wisp',1,1,2,4,2,'Warwick Goble','Follow its lantern into the bog and never find the road again.');
+C('ELF_04','Briar Archer',2,2,6,2,2,'Arthur Rackham','Every thorn on her bowstring was grown in moonlit silence.');
+C('ELF_05','Starlight Dancer',2,2,5,4,2,'Charles Robinson','Steel sings when it spins faster than the eye can follow.');
+C('ELF_06','Grove Sentinel',2,4,4,3,2,'Arthur Rackham','The roots themselves rise to guard the elder gates.');
+C('ELF_07','Silver Bladesinger',3,4,7,4,3,'Edmund Dulac','Half duel, half hymn: each parried blow rings like a chime.');
+C('ELF_08','Mist Weaver',3,2,5,7,3,'Warwick Goble','Where the river fog thickens, armies lose their way.');
+C('ELF_09','Ancient Treant',3,6,3,4,5,'Arthur Rackham','Centuries of rings harden bark into living iron.');
+C('ELF_10','Sunfire Mage',4,2,5,8,4,'Edmund Dulac','He channels trapped noonlight through a shard of amber.');
+C('ELF_11','Astral Oracle',4,2,6,8,5,'Virginia Frances Sterrett','She reads the outcome of the duel before a blade is drawn.');
+C('ELF_12','High Elf Sovereign',5,5,8,8,6,'Edmund Dulac','Before the Well cracked, her court ruled both canopy and star.');
+C('ELF_13','Oberon, Forest King',6,6,9,10,7,'Arthur Rackham','When the Deep Wood wakes, even ancient stone bends the knee.');
+S('ELF_14','Glamour Veil',2,{SKL:3},'Charles Robinson','Strike at the shimmer, hit only empty air.');
+S('ELF_15',"Nature's Wrath",3,{MAG:4},'Arthur Rackham','The tempest remembers every oath broken in the dark.');
+
+C('DWA_01','Tunnel Digger',1,3,3,1,2,'Arthur Rackham','First into the dark, last to drop his pickaxe.');
+C('DWA_02','Ember Apprentice',1,2,3,3,1,'Ivan Bilibin','Sparks in his beard, bellows in his hands.');
+C('DWA_03','Stone Slinger',1,2,4,1,2,'Willy Pogany','A granite pebble at forty paces cracks an iron helm.');
+C('DWA_04','Ironclad Miner',2,5,3,1,2,'Arthur Rackham','Forged plate thicker than a vault door.');
+C('DWA_05','Rune Scribe',2,2,4,5,2,'Ivan Bilibin','One chiseled glyph turns ordinary steel into dragon-bane.');
+C('DWA_06','Anvil Smith',2,4,5,2,2,'Arthur Rackham','The rhythm of his hammer echoes through seven caverns.');
+C('DWA_07','Shieldbreaker',3,7,5,1,4,'Ivan Bilibin','No oak wall or tower shield survives his twin-headed maul.');
+C('DWA_08','Magma Forgemaster',3,5,4,6,4,'Willy Pogany','He tempers blades in the molten veins beneath the Well.');
+C('DWA_09','Clockwork Golem',3,6,5,2,5,'Ivan Bilibin','Wound with brass keys and fueled by glowing coal.');
+C('DWA_10','Deepdelve Thane',4,8,6,3,5,'Willy Pogany','He holds the narrow bridge alone until the clan regroups.');
+C('DWA_11','Dragon-Slayer Guard',4,7,7,3,6,'Arthur Rackham','His cloak is stitched from scales stripped off the deep wyrms.');
+C('DWA_12','Mountain High King',5,9,7,4,7,'Ivan Bilibin','Beneath his crown rests the unbroken memory of the first forge.');
+C('DWA_13','Fafnir, Vault Wyrm',6,10,7,6,9,'Arthur Rackham','Greed twisted the ancient guardian into a beast of fire and gold.');
+S('DWA_14','Runic Armor',2,{STR:3},'Ivan Bilibin','Carved in stone, bound in iron.');
+S('DWA_15','Forge Blast',3,{STR:2,SKL:2},'Willy Pogany','Superheated slag scatters the front line.');
+
+C('HUM_01','Village Squire',1,3,3,1,1,'Howard Pyle','Carrying a borrowed shield and a stubborn dream.');
+C('HUM_02','Crossbow Levy',1,2,4,1,2,'Howard Pyle','Steel bolts level the odds against armored giants.');
+C('HUM_03','Torchbearer Scout',1,2,3,2,2,'H. J. Ford',"A single flame pushes back the dungeon's oldest shadows.");
+C('HUM_04','Footman Pikeman',2,4,4,1,2,'Howard Pyle','Hold the line, plant the ash-wood pike, never yield.');
+C('HUM_05','Hedge Alchemist',2,1,4,5,2,'H. J. Ford','Three drops of nightshade, one spark of sulfur.');
+C('HUM_06','Royal Outrider',2,4,5,1,3,'N. C. Wyeth','First across the ridge, bringing word of the abyss.');
+C('HUM_07','Order Knight',3,6,5,2,4,'Howard Pyle',"Sworn to the Well's Pact until his final breath.");
+C('HUM_08','Battle Cleric',3,4,4,6,4,'N. C. Wyeth','His mace shines brightest in the deepest catacomb.');
+C('HUM_09','Siege Arcanist',3,2,5,7,3,'Howard Pyle',"Old Merlin's ciphers still shatter stone walls.");
+C('HUM_10','Silver Paladin',4,7,6,5,5,'N. C. Wyeth','Where his banner flies, fear loses its grip.');
+C('HUM_11','Griffin Captain',4,7,7,3,6,'H. J. Ford','Diving from the torch-lit vault with lance leveled.');
+C('HUM_12','High Sovereign',5,8,7,6,7,'Howard Pyle','A crown weighed down by a hundred broken treaties.');
+C('HUM_13','Champion of the Pact',6,9,9,7,8,'N. C. Wyeth','Wielding the reforged blade that sealed the Well.');
+S('HUM_14','Royal Decree',2,{SKL:2},'Howard Pyle','By seal and writ, reinforce the vanguard.','+1 Shop Gold is off while the Shop is disabled.');
+S('HUM_15','Sunlit Charge',3,{STR:3,FEAR:1},'N. C. Wyeth','Horns sound as the cavalry breaks the dark.');
+
+C('ORC_01','Bog Goblin',1,2,3,1,3,'John Bauer','Small teeth, rusty dagger, zero mercy.');
+C('ORC_02','Pit Thrall',1,3,2,1,3,'Gustave Doré','Dragged from the ash pits to break enemy shields.');
+C('ORC_03','Bone Raider',1,3,2,1,4,'Gustave Doré','He wears the ribs of fallen knights as war-plate.');
+C('ORC_04','Swamp Stalker',2,4,4,1,4,'John Bauer','Moss-covered and patient beneath black water.');
+C('ORC_05','Ash Shaman',2,2,3,5,4,'Sidney Sime','He reads victory in the smoke of burning idols.');
+C('ORC_06','Skull Crusher',2,5,2,1,5,'John Bauer','One swing of his oak club splinters steel.');
+C('ORC_07','Ironjaw Brute',3,7,3,1,6,'Gustave Doré','Scars are the only armor a war-beast needs.');
+C('ORC_08','Blood Berserker',3,7,4,1,6,'Gustave Doré','The deeper his wounds, the louder his war-cry.');
+C('ORC_09','Dire Warg Rider',3,6,5,1,6,'John Bauer','Twin sets of fangs hunting in the torchlight.');
+C('ORC_10','Abyssal Warlock',4,3,4,7,7,'Sidney Sime','He whispers to whatever sleeps at the bottom of the Well.');
+C('ORC_11','Siege Ogre',4,9,2,1,8,'Gustave Doré','Built to smash fortress gates into kindling.');
+C('ORC_12','Dread Chieftain',5,9,5,3,9,'John Bauer','All clans march when his iron horn echoes.');
+C('ORC_13','Leviathan Scourge',6,10,5,6,10,'Gustave Doré','A primordial terror woken from the abyssal depths.');
+S('ORC_14','Blood Frenzy',2,{STR:3,FEAR:1},'Gustave Doré','Pain turns into pure rage.');
+S('ORC_15','Cataclysm Roar',3,{FEAR:4},'Gustave Doré','Even paladins drop their swords at the sound.');
+
+const ABILITIES={
+  sneak:{name:'Sneak',text:'Can attack the player even with Fear below 6.'},
+  guard:{name:'Guard',text:'While it is alive, enemies cannot attack your player.'},
+  formation:{name:'Formation',text:'+2 in duels while you have another creature.'},
+  rage:{name:'Rage',text:'+2 in duels when it attacks.'}
+};
+for(const id of ['ELF_01','ELF_04','ELF_05','ELF_08','ELF_11']) CARDS[id].ability='sneak';
+for(const id of ['DWA_01','DWA_04','DWA_09','DWA_10']) CARDS[id].ability='guard';
+for(const id of ['HUM_01','HUM_04','HUM_07','HUM_10','HUM_11']) CARDS[id].ability='formation';
+for(const id of ['ORC_02','ORC_04','ORC_08','ORC_11']) CARDS[id].ability='rage';
+// Number shown to players, e.g. ELF_04 -> FOR_04
+const showId=id=>FACTIONS[id.slice(0,3)].code+id.slice(3);
+// Cards with a chosen painting take its name (shortened or reworked when long).
+const PAINTINGS={
+  ELF_01:['Pan the Fisher','Two Fishing Pans','Arnold Böcklin'],
+  ELF_06:['Beech Forest','Beech Forest in Switzerland','Ivan Shishkin'],
+  ELF_09:['Morning Bears','Morning in a Pine Forest','Ivan Shishkin'],
+  DWA_01:['Nibelung Digger','Alberich and the Enslaved Nibelungs','Arthur Rackham'],
+  DWA_10:["Lander's Peak","The Rocky Mountains, Lander's Peak",'Albert Bierstadt'],
+  DWA_12:['The Watzmann','The Watzmann','Caspar David Friedrich'],
+  HUM_01:['Rye','Rye','Ivan Shishkin'],
+  HUM_04:['Cameliard Duel','Two Knights do Battle before Cameliard','Howard Pyle'],
+  HUM_07:['Crossroads Knight','Knight at the Crossroads','Viktor Vasnetsov'],
+  HUM_13:['Excalibur','Excalibur the Sword','Howard Pyle'],
+  ORC_01:['The Trolls','The Princess and the Trolls','John Bauer'],
+  ORC_13:['Leviathan','The Destruction of Leviathan','Gustave Doré'],
+  ORC_15:['The Ninth Wave','The Ninth Wave','Ivan Aivazovsky']
+};
+for(const [id,[name,painting,artist]] of Object.entries(PAINTINGS)) Object.assign(CARDS[id],{oldName:CARDS[id].name,name,painting,artist});
+
+// Find the card a picture file belongs to: by card number, card name or painting title.
+const plain=t=>' '+t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bthe\b/g,' ').replace(/\s+/g,' ').trim()+' ';
+function toId(file){
+  const base=file.replace(/\.[a-z0-9]+$/i,'');
+  const m=base.toUpperCase().match(/(ELF|DWA|HUM|ORC|FOR|MOU|PLA|ABY)[_\- ]?(\d{1,2})(?!\d)/);
+  if(m){ const key=Object.keys(FACTIONS).find(f=>f===m[1]||FACTIONS[f].code===m[1]); const id=`${key}_${m[2].padStart(2,'0')}`; return CARDS[id]?id:null; }
+  const hay=plain(base); let found=null, len=0;
+  for(const c of Object.values(CARDS)) for(const n of [c.name,c.painting,c.oldName]){
+    if(!n) continue; const p=plain(n);
+    if(p.length>len && hay.includes(p)){ found=c.id; len=p.length; }
+  }
+  return found;
+}
+const DEFAULT_RULES = {hp:20, boardLimit:5, secondHP:0, catchUp:false};
+const TERROR=6;
+
+function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+
+function newGame({factions, rules={}, seed=Date.now(), first=0}){
+  const g={rules:{...DEFAULT_RULES,...rules}, seed, rand:rng(seed), active:first, first, turn:0, winner:null, uid:1, log:[], players:[],
+    stats:{face:[0,0], duel:[0,0], faceHits:[0,0], duels:[0,0], spells:[0,0], sacrifices:[0,0], reshuffles:[0,0]}};
+  for(const f of factions){
+    const deck=Object.keys(CARDS).filter(id=>id.startsWith(f+'_'));
+    shuffle(deck,g.rand);
+    g.players.push({faction:f, hp:g.rules.hp, deck, hand:deck.splice(0,3), board:[], discard:[], turns:0, essence:0, cap:0, sacrificed:false, attacked:false});
+  }
+  g.players[1-first].hp+=g.rules.secondHP;
+  // catchUp: the player going second draws an extra card and has +1 Essence every turn
+  if(g.rules.catchUp) g.players[1-first].hand.push(g.players[1-first].deck.shift());
+  startTurn(g);
+  return g;
+}
+function shuffle(a,r){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+const me = g=>g.players[g.active];
+const foe = g=>g.players[1-g.active];
+const say = (g,text)=>{ g.log.push({turn:g.turn, who:g.active, text}); };
+
+function draw(g,pi){
+  const p=g.players[pi];
+  // The rules don't cover an empty deck: reshuffle the discard pile.
+  if(!p.deck.length && p.discard.length){ p.deck=p.discard.splice(0); shuffle(p.deck,g.rand); g.stats.reshuffles[pi]++; say(g,'Discard pile reshuffled into the deck.'); }
+  if(p.deck.length) p.hand.push(p.deck.shift());
+}
+function startTurn(g){
+  g.turn++;
+  const p=me(g);
+  p.turns++; p.cap=Math.min(6,p.turns)+(g.rules.catchUp&&g.active!==g.first?1:0); p.essence=p.cap;
+  p.sacrificed=false; p.attacked=false; // attacked: the combat phase has begun
+  for(const c of p.board) c.acted=false;
+  draw(g,g.active);
+}
+function endTurn(g){
+  if(g.winner!==null) return;
+  for(const c of me(g).board) c.buffs={};
+  g.active=1-g.active;
+  startTurn(g);
+}
+const statOf = (c,s)=>CARDS[c.cardId].stats[s]+(c.buffs[s]||0);
+const best = c=>Math.max(...STATS.map(s=>statOf(c,s)));
+
+function canSacrifice(g){ const p=me(g); return g.winner===null && !p.sacrificed && !p.attacked && p.hand.length>0; }
+function sacrifice(g,i){
+  if(!canSacrifice(g)) return false;
+  const p=me(g); const [id]=p.hand.splice(i,1);
+  p.discard.push(id); p.essence++; p.sacrificed=true; g.stats.sacrifices[g.active]++;
+  say(g,'Sacrificed a card for +1 Essence.');
+  return true;
+}
+function canPlay(g,i){
+  const p=me(g), card=CARDS[p.hand[i]];
+  if(!card || g.winner!==null || p.attacked || card.cost>p.essence) return false;
+  return card.type==='creature' ? p.board.length<g.rules.boardLimit : p.board.length>0;
+}
+function play(g,i,targetUid){
+  if(!canPlay(g,i)) return false;
+  const p=me(g), id=p.hand[i], card=CARDS[id];
+  if(card.type==='creature'){
+    p.board.push({uid:g.uid++, cardId:id, buffs:{}, born:g.turn, acted:false});
+    say(g,`Summoned ${card.name}.`);
+  } else {
+    const t=p.board.find(c=>c.uid===targetUid); if(!t) return false;
+    for(const s in card.buff) t.buffs[s]=(t.buffs[s]||0)+card.buff[s];
+    p.discard.push(id); g.stats.spells[g.active]++;
+    say(g,`Cast ${card.name} on ${CARDS[t.cardId].name}.`);
+  }
+  p.hand.splice(i,1); p.essence-=card.cost;
+  return true;
+}
+const ability = c=>CARDS[c.cardId].ability;
+function canAttack(g,uid){
+  const p=me(g), c=p.board.find(x=>x.uid===uid);
+  return !!c && g.winner===null && !c.acted && c.born<g.turn;
+}
+// Why this creature cannot attack the enemy player, or '' if it can.
+function faceBlock(g,c){
+  const theirs=foe(g).board;
+  if(!theirs.length) return '';
+  if(theirs.some(d=>ability(d)==='guard')) return 'An enemy Guard is in the way.';
+  if(statOf(c,'FEAR')<TERROR && ability(c)!=='sneak') return 'Needs Fear 6 or more to get past enemy creatures.';
+  return '';
+}
+const canFace = (g,uid)=>canAttack(g,uid) && !faceBlock(g,me(g).board.find(x=>x.uid===uid));
+// Stat used in a duel, with Formation and Rage included.
+function duelStat(board,c,s,attacking){
+  let v=statOf(c,s);
+  if(ability(c)==='formation' && board.length>1) v+=2;
+  if(ability(c)==='rage' && attacking) v+=2;
+  return v;
+}
+const faceDamage = (c,s)=>Math.ceil(statOf(c,s)/2);
+function damage(g,pi,n){
+  const p=g.players[pi]; p.hp=Math.max(0,p.hp-n);
+  if(p.hp===0){ g.winner=1-pi; say(g,'The Pact is broken. Game over.'); }
+}
+function attackFace(g,uid,stat){
+  if(!canFace(g,uid)) return null;
+  const c=me(g).board.find(x=>x.uid===uid), n=faceDamage(c,stat);
+  me(g).attacked=true; c.acted=true; g.stats.face[g.active]+=Math.min(n,foe(g).hp); g.stats.faceHits[g.active]++;
+  say(g,`${CARDS[c.cardId].name} struck the enemy player with ${stat} for ${n}.`);
+  damage(g,1-g.active,n);
+  return {kind:'face', n, stat, att:c.cardId};
+}
+// Exact odds over the 144 die combinations.
+const ODDS=new Map();
+function odds(a,d){
+  const key=a-d; if(ODDS.has(key)) return ODDS.get(key);
+  let w=0,l=0,dealt=0,taken=0;
+  for(let i=1;i<=12;i++) for(let j=1;j<=12;j++){
+    const x=(a+i/2)-(d+j/2);
+    if(x>0){w++;dealt+=x;} else if(x<0){l++;taken-=x;}
+  }
+  const out={win:w/144, loss:l/144, tie:(144-w-l)/144, dealt:dealt/144, taken:taken/144};
+  ODDS.set(key,out); return out;
+}
+function attackCreature(g,uid,defUid,stat){
+  if(!canAttack(g,uid)) return null;
+  const A=me(g), D=foe(g);
+  const a=A.board.find(x=>x.uid===uid), d=D.board.find(x=>x.uid===defUid);
+  if(!d) return null;
+  const ra=1+Math.floor(g.rand()*12), rd=1+Math.floor(g.rand()*12);
+  const sa=duelStat(A.board,a,stat,true), sd=duelStat(D.board,d,stat,false), ta=sa+ra/2, td=sd+rd/2, diff=Math.abs(ta-td);
+  A.attacked=true; a.acted=true; g.stats.duels[g.active]++;
+  const res={kind:'duel', stat, att:a.cardId, def:d.cardId, ra, rd, sa, sd, ta, td, diff, outcome:ta>td?'win':ta<td?'loss':'tie'};
+  const an=CARDS[a.cardId].name, dn=CARDS[d.cardId].name;
+  if(res.outcome==='tie') say(g,`${an} and ${dn} tied at ${ta} (${stat}).`);
+  else {
+    const loserIdx = res.outcome==='win' ? 1-g.active : g.active;
+    const L=g.players[loserIdx], lc = res.outcome==='win'?d:a;
+    L.board=L.board.filter(x=>x!==lc); L.discard.push(lc.cardId);
+    g.stats.duel[1-loserIdx]+=Math.min(diff,L.hp);
+    say(g,`${an} (${ta}) vs ${dn} (${td}) on ${stat}: ${CARDS[lc.cardId].name} destroyed, ${diff} damage.`);
+    damage(g,loserIdx,diff);
+  }
+  return res;
+}
+const total = c=>STATS.reduce((n,s)=>n+CARDS[c].stats[s],0);
+const bestStat = c=>STATS.reduce((a,s)=>statOf(c,s)>statOf(c,a)?s:a,'STR');
+const ready = g=>me(g).board.filter(c=>canAttack(g,c.uid));
+// Direct attack that starts a winning sequence: all creatures able to hit the player add up to its HP.
+function lethal(g){
+  const able=ready(g).filter(c=>canFace(g,c.uid)).map(c=>({c,s:bestStat(c)}));
+  const sum=able.reduce((n,x)=>n+faceDamage(x.c,x.s),0);
+  if(!able.length || sum<foe(g).hp) return null;
+  able.sort((x,y)=>faceDamage(y.c,y.s)-faceDamage(x.c,x.s));
+  return {type:'face',uid:able[0].c.uid,stat:able[0].s};
+}
+// Brawl Bot, following the priority loop in the rules document, applied creature by creature.
+// Turn order is Summon then Combat, so step 4 (summon) runs first. Returns one action at a time.
+function brawlAction(g, mem){
+  const p=me(g);
+  if(g.winner!==null) return {type:'end'};
+  if(!p.attacked && !mem.summoned){
+    const L=lethal(g); if(L) return L;                                   // 1. lethal
+    const creatures=p.hand.map((id,i)=>({id,i})).filter(x=>CARDS[x.id].type==='creature');
+    const strongest=list=>list.sort((a,b)=>total(b.id)-total(a.id))[0];
+    const room=p.board.length<g.rules.boardLimit;
+    const now=strongest(creatures.filter(x=>CARDS[x.id].cost<=p.essence));
+    const short=strongest(creatures.filter(x=>CARDS[x.id].cost===p.essence+1));
+    if(room && short && !p.sacrificed && p.hand.length>=2 && (!now || total(short.id)>total(now.id))){
+      // discard a spell if holding one, otherwise the weakest other card
+      const others=p.hand.map((id,i)=>({id,i})).filter(x=>x.i!==short.i);
+      others.sort((a,b)=>(CARDS[a.id].type==='spell'?-1:total(a.id))-(CARDS[b.id].type==='spell'?-1:total(b.id)));
+      return {type:'sacrifice', i:others[0].i};
+    }
+    mem.summoned=true;
+    if(room && now){ mem.played=true; return {type:'play', i:now.i}; }
+  }
+  const L=lethal(g); if(L) return L;
+  const mine=ready(g).sort((x,y)=>best(y)-best(x));
+  for(const a of mine){
+    let pick=null, risky=null;
+    for(const d of foe(g).board) for(const s of STATS){
+      const av=duelStat(p.board,a,s,true), dv=duelStat(foe(g).board,d,s,false);
+      const v=(av-dv)*100+best(d)+(ability(d)==='guard'?50:0);
+      const duel={v,type:'duel',uid:a.uid,def:d.uid,stat:s};
+      if(best(a)>=best(d) && av>=dv && (!pick||v>pick.v)) pick=duel;      // 2. board control
+      if(odds(av,dv).win>=0.5 && (!risky||v>risky.v)) risky=duel;
+    }
+    if(pick) return pick;
+    if(canFace(g,a.uid)) return {type:'face', uid:a.uid, stat:bestStat(a)}; // 3. direct attack
+    if(risky) return risky;                                              // otherwise only a fair fight
+  }
+  if(!mem.played && !p.board.length && !mem.drew){ mem.drew=true; return {type:'draw'}; } // 4. fallback
+  return {type:'end'};
+}
+function apply(g,a){
+  if(a.type==='sacrifice') return sacrifice(g,a.i);
+  if(a.type==='play') return play(g,a.i,a.target);
+  if(a.type==='face') return attackFace(g,a.uid,a.stat);
+  if(a.type==='duel') return attackCreature(g,a.uid,a.def,a.stat);
+  if(a.type==='draw'){ draw(g,g.active); say(g,'No valid moves: drew an extra card.'); return true; }
+  if(a.type==='end'){ endTurn(g); return true; }
+}
+const $=s=>document.querySelector(s);
+const app=$('#app'), overlay=$('#overlay');
+const FIDS=Object.keys(FACTIONS);
+const SIGIL={
+ ELF:'<path d="M24 4C38 12 42 28 24 44 6 28 10 12 24 4Z"/><path d="M24 12v32M24 22l8-6M24 30l-9-7" stroke="#d9dfd2" stroke-width="2" fill="none"/>',
+ DWA:'<path d="M2 42 18 10l7 13 5-8 16 27Z"/><path d="M13 20l5 4 4-5" stroke="#d9dfd2" stroke-width="3" fill="none"/>',
+ HUM:'<circle cx="24" cy="16" r="9"/><path d="M3 34c12-9 28-9 42 0v3C30 30 17 30 3 37ZM3 43c12-8 28-8 42 0v3H3Z"/>',
+ ORC:'<path d="M4 16c6-8 11-8 16 0s11 8 16 0l8-4v6c-6 9-11 9-18 1s-10-8-15 0l-7 3ZM4 32c6-8 11-8 16 0s11 8 16 0l8-4v6c-6 9-11 9-18 1s-10-8-15 0l-7 3Z"/>'
+};
+const sigil=f=>`<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${SIGIL[f]}</svg>`;
+const fid=id=>id.slice(0,3);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---- card art: files named by card ID, kept in this browser ---- */
+const ART={};
+function db(){ return new Promise((ok,no)=>{ const r=indexedDB.open('wellspact',1); r.onupgradeneeded=()=>r.result.createObjectStore('art'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); }
+async function loadArt(){
+  try{ const d=await db(), st=d.transaction('art').objectStore('art'), k=st.getAllKeys();
+    k.onsuccess=()=>{ const v=st.getAll(); v.onsuccess=()=>{ k.result.forEach((id,i)=>ART[id]=URL.createObjectURL(v.result[i])); render(); }; };
+  }catch(e){}
+}
+async function addArt(files){
+  let n=0; const miss=[];
+  for(const f of files){
+    const id=toId(f.name);
+    if(!id||!CARDS[id]){miss.push(f.name);continue;}
+    ART[id]=URL.createObjectURL(f); n++;
+    try{ (await db()).transaction('art','readwrite').objectStore('art').put(f,id); }catch(e){}
+  }
+  setup.artMsg=`Added art for ${n} card${n===1?'':'s'}.`+(miss.length?` Skipped ${miss.join(', ')} (the file name matches no card).`:'');
+  render();
+}
+
+/* ---- state ---- */
+const setup=Object.assign({mode:'bot',you:'ELF',them:'ORC',first:'random',catchUp:false,hp:20},store.get('wp-setup2',{}));
+let screen='setup', G=null, sel=null, flash=null, note='', busy=false, game=0;
+const human=()=>setup.mode==='bot'?0:G.active;
+const botTurnNow=()=>setup.mode==='bot'&&G.active===1;
+const label=i=>setup.mode==='bot'?(i===0?'You':'Brawl Bot'):`Player ${i+1}`;
+const fname=i=>FACTIONS[G.players[i].faction].name;
+
+/* ---- card markup ---- */
+function cardHTML(id,{inst,cls='',data='',tag='button'}={}){
+  const c=CARDS[id], f=fid(id);
+  const art=ART[id]?`<img src="${ART[id]}" alt="">`:`${sigil(f)}<span>${showId(id)}</span>`;
+  const body=c.type==='spell'
+    ? `<div class="sp">${Object.entries(c.buff).map(([s,v])=>`+${v} ${s}`).join(' · ')}</div>`
+    : `<div class="st">${STATS.map(s=>{const up=inst&&inst.buffs[s];const terror=s==='FEAR'&&(inst?statOf(inst,s):c.stats[s])>=TERROR;return `<div class="${up?'up':''} ${terror?'terror':''}"><small>${s}</small><b>${inst?statOf(inst,s):c.stats[s]}</b></div>`}).join('')}</div>`;
+  const zz=inst&&inst.born===G.turn&&G.players[G.active].board.includes(inst)?'<i class="zz">waits</i>':inst&&inst.acted&&G.players[G.active].board.includes(inst)?'<i class="zz">done</i>':'';
+  const kw=c.type==='creature'?`<div class="kw">${c.ability?ABILITIES[c.ability].name:''}</div>`:'';
+  return `<${tag} class="card ${cls}" style="--f:var(--${f})" ${data} aria-label="${c.name}, cost ${c.cost}${c.ability?', '+ABILITIES[c.ability].name:''}"><b class="cost">${c.cost}</b>${zz}<div class="art">${art}</div><div class="nm">${c.name}</div>${kw}${body}</${tag}>`;
+}
+
+/* ---- setup screen ---- */
+function facPicker(key){
+  return `<div class="facs">${FIDS.map(f=>`<button class="fac" style="--f:var(--${f})" data-set="${key}:${f}" aria-pressed="${setup[key]===f}">${sigil(f)}${FACTIONS[f].name}</button>`).join('')}</div>`;
+}
+const seg=(key,opts)=>`<div class="row">${opts.map(([v,t])=>`<button data-set="${key}:${v}" aria-pressed="${String(setup[key])===String(v)}">${t}</button>`).join('')}</div>`;
+function setupHTML(){
+  const hist=store.get('wp-games2',[]);
+  const avg=hist.length?(hist.reduce((n,g)=>n+g.rounds,0)/hist.length).toFixed(1):0;
+  return `<div class="stack">
+  <header class="stack" style="gap:2px"><h1>The Well's Pact</h1><p class="dim">Dungeons · core combat prototype. Shop Phase and Shop Dice are off.</p></header>
+  <section class="panel stack">
+    ${seg('mode',[['bot','Solo vs Brawl Bot'],['duo','Two players, one screen']])}
+    <h3>${setup.mode==='bot'?'Your biome':'Player 1 biome'}</h3>${facPicker('you')}
+    <h3>${setup.mode==='bot'?"Brawl Bot's biome":'Player 2 biome'}</h3>${facPicker('them')}
+    <h3>Who goes first</h3>${seg('first',[['random','Coin flip'],['0',setup.mode==='bot'?'You':'Player 1'],['1',setup.mode==='bot'?'Brawl Bot':'Player 2']])}
+    <div class="row">
+      <button class="primary" data-act="start">Start match</button>
+      <button data-act="sim100">Simulate 100 matches</button>
+    </div>
+    ${setup.simReport?`<div class="panel stack" style="background:var(--well);gap:8px"><h3>100-Match Balance Playtest (${FACTIONS[setup.you].name} vs ${FACTIONS[setup.them].name})</h3><p class="small">${setup.simReport}</p><div class="row"><button data-act="copysim">Copy balance report</button></div></div>`:''}
+  </section>
+  <section class="panel stack">
+    <h2>Combat rules</h2>
+    <ul class="rules">
+      <li>A new creature waits one turn.</li>
+      <li>In your combat phase, each creature attacks once. Play your cards before the first attack.</li>
+      <li>Fear 6 or more (shown in red) or Sneak lets a creature attack the player past enemy creatures. Guard stops both.</li>
+      <li>A direct attack deals half the chosen stat, rounded up.</li>
+      <li>If the enemy has no creatures, anyone can attack the player.</li>
+    </ul>
+    <ul class="rules">${FIDS.map(f=>{const a=ABILITIES[FACTIONS[f].ability];return `<li><b style="color:var(--${f})">${FACTIONS[f].name} · ${a.name}.</b> ${a.text}</li>`}).join('')}</ul>
+    <label class="chk"><input type="checkbox" id="r-catch" data-chk="catch" ${setup.catchUp?'checked':''}><span>Test option: the player going second gets 1 extra card and 1 extra Essence every turn</span></label>
+    <label class="chk"><input type="checkbox" id="r-hp" data-chk="hp" ${setup.hp===30?'checked':''}><span>Test option: 30 starting HP instead of 20</span></label>
+  </section>
+  <section class="panel stack">
+    <h2>Card art</h2>
+    <p class="small dim">Name each picture after its card or painting, such as Leviathan.jpg. Card numbers like ABY_13.jpg work too. Pictures stay in this browser only.</p>
+    <input type="file" id="artin" accept="image/*" multiple>
+    <p class="small">${setup.artMsg||`${Object.keys(ART).length} of 60 cards have art.`}</p>
+  </section>
+  ${hist.length?`<section class="panel stack"><h2>Your playtests</h2><p>${hist.length} finished, ${avg} turns each on average. First player won ${hist.filter(g=>g.firstWon).length}.</p><div class="row"><button data-act="clearhist">Clear record</button></div></section>`:''}
+  </div>`;
+}
+
+/* ---- game screen ---- */
+function heroHTML(i,targetable){
+  const p=G.players[i], max=G.rules.hp+(i!==G.first?G.rules.secondHP:0), on=G.active===i;
+  const pips=Array.from({length:on?Math.max(p.cap,p.essence):0},(_,k)=>`<i class="${k<p.essence?'on':''}"></i>`).join('');
+  const inner=`<span class="hp">${p.hp}</span><span class="who"><b>${label(i)}</b> · ${fname(i)}<br><span class="small dim">${targetable?'Tap to attack directly':`${p.hand.length} in hand · ${p.deck.length} in deck`}</span><div class="bar"><i style="width:${Math.max(0,100*p.hp/max)}%"></i></div></span><span class="pips" aria-label="${on?p.essence+' Essence':''}">${pips}</span>`;
+  const cls=`hero ${targetable?'target':''} ${flash===i?'hit':''}`;
+  return targetable?`<button class="${cls}" style="--f:var(--${p.faction})" data-act="face">${inner}</button>`:`<div class="${cls}" style="--f:var(--${p.faction})">${inner}</div>`;
+}
+function midHTML(){
+  const h=human(), p=G.players[h];
+  if(botTurnNow()) return `<b>Brawl Bot's turn</b><span>${note||'Thinking…'}</span>`;
+  const end=`<button data-act="end">End turn</button>`;
+  if(sel?.kind==='hand'){
+    const id=p.hand[sel.i], c=CARDS[id], spell=c.type==='spell';
+    let why=''; if(c.cost>p.essence) why=`Needs ${c.cost} Essence, you have ${p.essence}.`; else if(spell&&!p.board.length) why='Summon a creature first.'; else if(!spell&&p.board.length>=G.rules.boardLimit) why='Your board is full.'; if(p.attacked) why='Combat has started. Play cards next turn.';
+    return `<div><b>${c.name}</b> <span class="small dim">${spell?'Spell. Lasts this turn. ':''}${c.note||''}</span>${c.ability?`<br><span class="small"><b>${ABILITIES[c.ability].name}:</b> ${ABILITIES[c.ability].text}</span>`:''}<br><i class="small dim">“${c.tale}”</i> <span class="small dim">${c.painting?`Painting: ${c.painting}, ${c.artist}`:`Art: ${c.artist}`}</span></div>
+      ${spell&&!why?'<b>Tap one of your creatures to cast it.</b>':''}${why?`<span class="small">${why}</span>`:''}
+      <div class="row">${spell?'':`<button class="primary" data-act="summon" ${canPlay(G,sel.i)?'':'disabled'}>Summon for ${c.cost}</button>`}<button data-act="sac" ${canSacrifice(G)?'':'disabled'}>Sacrifice for +1 Essence</button><button data-act="cancel">Cancel</button></div>`;
+  }
+  if(sel?.kind==='att'){
+    const a=p.board.find(c=>c.uid===sel.uid);
+    const card=CARDS[a.cardId], block=faceBlock(G,a);
+    const info=card.ability?`<br><span class="small"><b>${ABILITIES[card.ability].name}:</b> ${ABILITIES[card.ability].text}</span>`:'';
+    if(sel.target==null) return `<div><b>${card.name}</b> is ready. Tap an enemy creature to duel it${block?'.':", or tap the enemy's HP bar."}${info}${block?`<br><span class="small dim">${block}</span>`:''}</div><div class="row"><button data-act="cancel">Cancel</button></div>`;
+    const them=G.players[1-h].board, d=sel.target==='face'?null:them.find(c=>c.uid===sel.target);
+    const btns=STATS.map(s=>{
+      if(!d) return `<button data-stat="${s}"><small>${s}</small><b>${faceDamage(a,s)}</b><small>damage</small></button>`;
+      const av=duelStat(p.board,a,s,true), dv=duelStat(them,d,s,false), o=odds(av,dv);
+      return `<button data-stat="${s}"><small>${s}</small><b>${av} v ${dv}</b><small>${Math.round(o.win*100)}% win</small></button>`;
+    }).join('');
+    return `<div class="row" style="justify-content:space-between"><b>${d?`Duel ${CARDS[d.cardId].name}`:'Direct attack'}: choose a stat</b><button data-act="cancel">Cancel</button></div><div class="stats4">${btns}</div>`;
+  }
+  const canAtk=p.board.some(c=>canAttack(G,c.uid));
+  const hint=p.attacked?(canAtk?'Combat phase: tap your next creature, or end your turn.':'All your attacks are done. End your turn.'):canAtk?'Play your cards first, then tap a creature to start combat.':p.board.length?'Your creatures can attack next turn.':'Tap a card in your hand to play it.';
+  return `<div>${note?note+'<br>':''}<span class="small dim">${hint}</span></div><div class="row">${end}</div>`;
+}
+function gameHTML(){
+  const h=human(), f=1-h, me_=G.players[h], them=G.players[f], mine=G.active===h&&!botTurnNow();
+  const choosing=sel?.kind==='att';
+  const reach=choosing&&canFace(G,sel.uid);
+  const foeBoard=them.board.map(c=>cardHTML(c.cardId,{inst:c,cls:choosing?'target':'',data:`data-foe="${c.uid}"`})).join('')||'<span class="empty">No enemy creatures</span>';
+  const myBoard=me_.board.map(c=>cardHTML(c.cardId,{inst:c,cls:`${sel?.uid===c.uid?'sel':''} ${mine&&canAttack(G,c.uid)?'':'off'}`,data:`data-mine="${c.uid}"`})).join('')||'<span class="empty">Your side of the table is empty</span>';
+  const hand=me_.hand.map((id,i)=>cardHTML(id,{cls:`${sel?.kind==='hand'&&sel.i===i?'sel':''} ${mine&&!me_.attacked&&CARDS[id].cost<=me_.essence?'':'off'}`,data:`data-hand="${i}"`})).join('')||'<span class="empty">No cards in hand</span>';
+  return `<div class="stack" style="gap:8px">
+    <div class="row" style="justify-content:space-between"><h2>Turn ${Math.ceil(G.turn/2)}</h2><button data-act="quit">New setup</button></div>
+    ${heroHTML(f,reach)}<div class="board">${foeBoard}</div>
+    <div class="mid" aria-live="polite">${midHTML()}</div>
+    <div class="board">${myBoard}</div>${heroHTML(h,false)}
+    <div class="hand">${hand}</div>
+    <details id="logbox" ${logOpen?'open':''}><summary>Match log</summary><ol class="log">${G.log.slice().reverse().map(l=>`<li>T${Math.ceil(l.turn/2)} ${label(l.who)}: ${l.text}</li>`).join('')}</ol></details>
+  </div>`;
+}
+let logOpen=false;
+function render(){
+  const scroll=$('.hand')?.scrollLeft||0;
+  app.innerHTML=screen==='setup'?setupHTML():gameHTML();
+  if($('.hand'))$('.hand').scrollLeft=scroll;
+  const lb=$('#logbox'); if(lb) lb.ontoggle=()=>logOpen=lb.open;
+  flash=null;
+}
+
+/* ---- flow ---- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function modal(html){ overlay.innerHTML=`<div class="over" role="dialog" aria-modal="true"><div class="box">${html}</div></div>`; overlay.querySelector('[data-m]')?.focus({preventScroll:true}); return new Promise(r=>{ overlay.onclick=e=>{ const b=e.target.closest('[data-m]'); if(!b)return; const v=b.dataset.m; if(v==='copy'){copyReport();return;} overlay.innerHTML=''; overlay.onclick=null; r(v); }; }); }
+
+async function showDuel(r,attacker){
+  const side=(id,die,stat,total,lost)=>`<div class="side ${lost?'':''}">${cardHTML(id,{tag:'div'})}<div class="die rolling">${die}</div><div class="total">…</div><span class="small dim">${stat} + die ÷ 2</span></div>`;
+  const done=modal(`<h2>${label(attacker)} ${attacker===0&&setup.mode==='bot'?'duel':'duels'} on ${r.stat}</h2><div class="duel">${side(r.att,r.ra,r.sa)}${side(r.def,r.rd,r.sd)}</div><p id="dres">Rolling the d12s…</p><button class="primary" data-m="ok" disabled>Continue</button>`);
+  const sides=[...overlay.querySelectorAll('.side')], dice=[...overlay.querySelectorAll('.die')], my=game;
+  for(let k=0;k<7;k++){ dice.forEach(d=>d.textContent=1+Math.floor(Math.random()*12)); await wait(80); }
+  if(my!==game) return;
+  [[r.ra,r.sa,r.ta],[r.rd,r.sd,r.td]].forEach(([die,s,t],i)=>{ dice[i].classList.remove('rolling'); dice[i].textContent=die; sides[i].querySelector('.total').textContent=t; sides[i].querySelector('span').textContent=`${s} + ${die}÷2`; });
+  if(r.outcome!=='tie') sides[r.outcome==='win'?1:0].classList.add('lose');
+  const loser=r.outcome==='win'?1-attacker:attacker;
+  overlay.querySelector('#dres').innerHTML=r.outcome==='tie'?'<b>Tie.</b> Both creatures survive.':`<b>${CARDS[r.outcome==='win'?r.def:r.att].name} is destroyed.</b> ${label(loser)} ${setup.mode==='bot'&&loser===0?'take':'takes'} ${r.diff} damage.`;
+  const b=overlay.querySelector('[data-m=ok]'); b.disabled=false; b.focus({preventScroll:true});
+  await done;
+}
+function report(){
+  const s=G.stats, r=G.rules;
+  return [`The Well's Pact playtest`,
+    `Mode: ${setup.mode==='bot'?'solo vs Brawl Bot':'two players'}. ${label(0)}: ${fname(0)}. ${label(1)}: ${fname(1)}. First: ${label(G.first)}.`,
+    `Rules: combat phase, Fear 6+ or Sneak to attack past creatures, half damage. ${r.hp} HP, going second ${r.catchUp?'gets an extra card and +1 Essence':'gets nothing extra'}.`,
+    `Winner: ${G.winner===null?'unfinished':label(G.winner)} on turn ${Math.ceil(G.turn/2)}.`,
+    ...[0,1].map(i=>`${label(i)}: ${s.face[i]} direct damage (${s.faceHits[i]} attacks), ${s.duel[i]} duel damage (${s.duels[i]} duels), ${s.spells[i]} spells, ${s.sacrifices[i]} sacrifices.`),
+    '', ...G.log.map(l=>`T${Math.ceil(l.turn/2)} ${label(l.who)}: ${l.text}`)].join('\n');
+}
+function copyReport(){
+  const t=report(), fall=()=>{ let a=overlay.querySelector('textarea'); if(!a){a=document.createElement('textarea'); overlay.querySelector('.box').appendChild(a);} a.value=t; a.select(); try{document.execCommand('copy');}catch(e){} };
+  const b=overlay.querySelector('[data-m=copy]');
+  try{ navigator.clipboard.writeText(t).then(()=>b.textContent='Copied',fall); }catch(e){ fall(); b.textContent='Copied'; }
+}
+async function finish(){
+  const hist=store.get('wp-games2',[]); hist.push({rounds:Math.ceil(G.turn/2),firstWon:G.winner===G.first}); store.set('wp-games2',hist.slice(-200));
+  render();
+  const s=G.stats, w=G.winner;
+  const row=(t,a)=>`<tr><td>${t}</td><td>${a[0]}</td><td>${a[1]}</td></tr>`;
+  const v=await modal(`<h2>${setup.mode==='bot'?(w===0?'You win':'Brawl Bot wins'):`Player ${w+1} wins`}</h2><p>The ${fname(w)} deck took the match on turn ${Math.ceil(G.turn/2)}.</p>
+    <div class="tablewrap" style="width:100%"><table><tr><th></th><th>${label(0)}</th><th>${label(1)}</th></tr>${row('Direct damage',s.face)}${row('Duel damage',s.duel)}${row('Spells cast',s.spells)}${row('Sacrifices',s.sacrifices)}</table></div>
+    <div class="row" style="justify-content:center"><button class="primary" data-m="again">Rematch</button><button data-m="setup">New setup</button><button data-m="copy">Copy playtest report</button></div>`);
+  if(v==='again') start(); else { screen='setup'; render(); }
+}
+async function handOver(){
+  if(setup.mode!=='duo') return;
+  const last=G.log.filter(l=>l.turn===G.turn-1).map(l=>`<span class="small">${l.text}</span>`).join('');
+  app.style.visibility='hidden';
+  await modal(`<h2>Player ${G.active+1}'s turn</h2><p class="dim">Pass the device. Hands stay hidden until you continue.</p>${last}<button class="primary" data-m="ok">Show my hand</button>`);
+  app.style.visibility='';
+}
+async function passTurn(){
+  const my=game; endTurn(G); sel=null; note='';
+  if(setup.mode==='duo'){ render(); await handOver(); render(); return; }
+  if(G.active===1) await botTurn(my); else render();
+}
+async function botTurn(my){
+  busy=true; const mem={}; note=''; render();
+  for(let k=0;k<30;k++){
+    await wait(850); if(my!==game) return;
+    const a=brawlAction(G,mem);
+    if(a.type==='end') break;
+    const res=apply(G,a); note=G.log[G.log.length-1].text;
+    if(a.type==='face'){ flash=0; render(); await wait(900); }
+    else if(a.type==='duel'){ await showDuel(res,1); if(my!==game) return; render(); }
+    else render();
+    if(my!==game) return;
+    if(G.winner!==null){ busy=false; return finish(); }
+  }
+  const did=G.log.filter(l=>l.turn===G.turn).map(l=>l.text).join(' ');
+  endTurn(G); busy=false; note=did?`<b>Brawl Bot:</b> ${did}`:''; render();
+}
+async function doAttack(stat){
+  const my=game; busy=true;
+  if(sel.target==='face'){ const target=1-G.active; attackFace(G,sel.uid,stat); sel=null; flash=target; note=G.log[G.log.length-(G.winner===null?1:2)].text; render(); await wait(600); }
+  else { const who=G.active, r=attackCreature(G,sel.uid,sel.target,stat); sel=null; await showDuel(r,who); note=G.log[G.log.length-(G.winner===null?1:2)].text; }
+  if(my!==game) return;
+  busy=false;
+  if(G.winner!==null) return finish();
+  render();
+}
+async function start(){
+  game++; busy=false; sel=null; note=''; overlay.innerHTML=''; app.style.visibility='';
+  const first=setup.first==='random'?(Math.random()<.5?0:1):+setup.first;
+  G=newGame({factions:[setup.you,setup.them],first,seed:Math.floor(Math.random()*2**31),
+    rules:{catchUp:setup.catchUp,hp:setup.hp}});
+  screen='game'; render(); window.scrollTo(0,0);
+  if(setup.mode==='duo') await handOver(), render();
+  else if(G.active===1){ note='Brawl Bot goes first.'; await botTurn(game); }
+  else { note='You go first.'; render(); }
+}
+
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const d=b.dataset;
+  if(d.set){ const [k,v]=d.set.split(':'); setup[k]=v; store.set('wp-setup2',setup); return render(); }
+  if(d.act==='start') return start();
+  if(d.act==='sim100') return runSim100();
+  if(d.act==='copysim'){ copyToClipboardFallback(setup.simReport); b.textContent='Copied'; return; }
+  if(d.act==='clearhist'){ store.set('wp-games2',[]); return render(); }
+  if(d.act==='quit'){ game++; busy=false; overlay.innerHTML=''; screen='setup'; return render(); }
+  if(screen!=='game'||busy||botTurnNow()||G.winner!==null) return;
+  const p=G.players[G.active];
+  if(d.hand!=null){ sel=sel?.kind==='hand'&&sel.i===+d.hand?null:{kind:'hand',i:+d.hand}; }
+  else if(d.mine!=null){
+    const uid=+d.mine;
+    if(sel?.kind==='hand'&&CARDS[p.hand[sel.i]].type==='spell'){ if(play(G,sel.i,uid)){ note=G.log[G.log.length-1].text; sel=null; } }
+    else if(canAttack(G,uid)) sel={kind:'att',uid,target:null};
+    else { const c=p.board.find(c=>c.uid===uid); note=`${CARDS[c.cardId].name} ${c.acted?'has already attacked this turn.':'has to wait a turn.'}`; }
+  }
+  else if(d.foe!=null){ if(sel?.kind==='att') sel.target=+d.foe; }
+  else if(d.act==='face') sel.target='face';
+  else if(d.stat) return doAttack(d.stat);
+  else if(d.act==='summon'){ if(play(G,sel.i)){ note=G.log[G.log.length-1].text; sel=null; } }
+  else if(d.act==='sac'){ if(sacrifice(G,sel.i)){ note=G.log[G.log.length-1].text; sel=null; } }
+  else if(d.act==='cancel') sel=null;
+  else if(d.act==='end') return passTurn();
+  render();
+});
+app.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='artin') return addArt(t.files);
+  const k=t.dataset.chk; if(!k) return;
+  if(k==='catch') setup.catchUp=t.checked;
+  if(k==='hp') setup.hp=t.checked?30:20;
+  store.set('wp-setup2',setup); render();
+});
+
+/* ---- fast 100-match headless playtest simulator ---- */
+function copyToClipboardFallback(t){
+  const a=document.createElement('textarea'); a.value=t; a.style.position='fixed'; a.style.left='-9999px';
+  document.body.appendChild(a); a.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(a);
+}
+function runSim100(){
+  let p1Wins=0, p2Wins=0, firstWins=0, totalRounds=0, totalFace=0, totalDuel=0;
+  for(let m=0;m<100;m++){
+    const first=setup.first==='random'?(m%2):+setup.first;
+    const sg=newGame({factions:[setup.you,setup.them],first,seed:(m+1)*7919,rules:{catchUp:setup.catchUp,hp:setup.hp}});
+    let guard=0;
+    while(sg.winner===null && guard<200){
+      guard++;
+      const mem={};
+      for(let step=0;step<25;step++){
+        const a=brawlAction(sg,mem);
+        if(a.type==='end'){ endTurn(sg); break; }
+        apply(sg,a);
+        if(sg.winner!==null) break;
+      }
+    }
+    if(sg.winner===0) p1Wins++;
+    else if(sg.winner===1) p2Wins++;
+    if(sg.winner===sg.first) firstWins++;
+    totalRounds+=Math.ceil(sg.turn/2);
+    totalFace+=sg.stats.face[0]+sg.stats.face[1];
+    totalDuel+=sg.stats.duel[0]+sg.stats.duel[1];
+  }
+  const f1=FACTIONS[setup.you].name, f2=FACTIONS[setup.them].name;
+  setup.simReport=`${f1} won ${p1Wins}% | ${f2} won ${p2Wins}% | First-player win rate: ${firstWins}% | Avg match length: ${(totalRounds/100).toFixed(1)} turns | Avg damage/match: ${(totalFace/100).toFixed(1)} direct vs ${(totalDuel/100).toFixed(1)} duel (${setup.hp} HP, 2nd-player Catch-Up ${setup.catchUp?'ON':'OFF'}).`;
+  render();
+}
+render(); loadArt();
+</script>
+</body>
+</html>
