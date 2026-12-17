@@ -106,11 +106,30 @@ details{background:var(--stone);border:1px solid var(--line);border-radius:6px;p
 summary{cursor:pointer;font-weight:700}
 ol.log{margin:8px 0 0;padding-left:0;list-style:none;max-height:220px;overflow:auto;font-size:.9rem;color:var(--dim)}
 textarea{width:100%;height:120px;background:var(--well);color:var(--ink);border:1px solid var(--line);font:.8rem monospace}
+.faction-refs{display:none}
+@media (min-width:1260px){
+  .faction-refs{position:fixed;top:50%;transform:translateY(-50%);width:clamp(150px,13vw,190px);display:flex;flex-direction:column;gap:10px;z-index:4}
+  #faction-refs-left{left:12px} #faction-refs-right{right:12px}
+  .faction-ref{background:var(--stone);border:1px solid var(--line);border-left:3px solid var(--f);border-radius:5px;padding:9px 10px;transition:opacity .2s}
+  .faction-ref.active{background:var(--stone2);box-shadow:0 0 0 1px var(--f)}
+  .faction-ref.unused{opacity:.55}
+  .faction-ref h3{color:var(--f);font-size:.95rem}
+  .faction-ref p{font-size:.82rem;color:var(--dim);line-height:1.25}
+}
+.ability-modal-grid{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ability-modal-card{background:var(--stone2);border:1px solid var(--line);border-left:3px solid var(--f);border-radius:5px;padding:10px;text-align:left}
+.ability-modal-card h3{color:var(--f)}
+.ability-modal-card p{font-size:.86rem;color:var(--dim)}
+.ability-rules{text-align:left;margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:520px){.ability-modal-grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap"><main id="app"></main></div><div id="overlay"></div>
+<div class="wrap"><main id="app"></main></div>
+<aside id="faction-refs-left" class="faction-refs" aria-label="Forest and Mountain faction abilities"></aside>
+<aside id="faction-refs-right" class="faction-refs" aria-label="Plains and Abyss faction abilities"></aside>
+<div id="overlay"></div>
 <script>
 // Stats order: [cost, STR, SKL, MAG, FEAR]. Transcribed from the four deck PDFs.
 const STATS = ['STR','SKL','MAG','FEAR'];
@@ -784,7 +803,7 @@ function gameHTML(){
   const myBoard=me_.board.map(c=>cardHTML(c.cardId,{inst:c,cls:`${sel?.uid===c.uid?'sel':''} ${mine&&canAttack(G,c.uid)?'':'off'}`,data:`data-mine="${c.uid}"`})).join('')||'<span class="empty">Your side of the table is empty</span>';
   const hand=me_.hand.map((id,i)=>cardHTML(id,{cls:`${sel?.kind==='hand'&&sel.i===i?'sel':''} ${mine&&!me_.attacked&&CARDS[id].cost<=me_.essence?'':'off'}`,data:`data-hand="${i}"`})).join('')||'<span class="empty">No cards in hand</span>';
   return `<div class="stack" style="gap:8px">
-    <div class="row" style="justify-content:space-between"><h2>Turn ${Math.ceil(G.turn/2)}</h2><button data-act="quit">New setup</button></div>
+    <div class="row" style="justify-content:space-between"><h2>Turn ${Math.ceil(G.turn/2)}</h2><div class="row"><button data-act="abilities">Abilities</button><button data-act="quit">New setup</button></div></div>
     ${heroHTML(f,reach)}<div class="board">${foeBoard}</div>
     <div class="mid" aria-live="polite">${midHTML()}</div>
     <div class="board">${myBoard}</div>${heroHTML(h,false)}
@@ -793,9 +812,21 @@ function gameHTML(){
   </div>`;
 }
 let logOpen=false;
+function renderFactionReferences(){
+  const left=$('#faction-refs-left'), right=$('#faction-refs-right');
+  if(screen!=='game'||!G){
+    left.innerHTML=''; right.innerHTML='';
+    return;
+  }
+  const active=new Set(G.players.map(p=>p.faction));
+  const card=f=>{const a=ABILITIES[FACTIONS[f].ability]; return `<section class="faction-ref ${active.has(f)?'active':'unused'}" style="--f:var(--${f})"><h3>${FACTIONS[f].name} · ${a.name}</h3><p>${a.text}</p></section>`;};
+  left.innerHTML=['ELF','DWA'].map(card).join('');
+  right.innerHTML=['HUM','ORC'].map(card).join('');
+}
 function render(){
   const scroll=$('.hand')?.scrollLeft||0;
   app.innerHTML=screen==='setup'?setupHTML():gameHTML();
+  renderFactionReferences();
   if($('.hand'))$('.hand').scrollLeft=scroll;
   const lb=$('#logbox'); if(lb) lb.ontoggle=()=>logOpen=lb.open;
   flash=null;
@@ -804,6 +835,14 @@ function render(){
 /* ---- flow ---- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function modal(html){ overlay.innerHTML=`<div class="over" role="dialog" aria-modal="true"><div class="box">${html}</div></div>`; overlay.querySelector('[data-m]')?.focus({preventScroll:true}); return new Promise(r=>{ overlay.onclick=e=>{ const b=e.target.closest('[data-m]'); if(!b)return; const v=b.dataset.m; if(v==='copy'){copyReport();return;} overlay.innerHTML=''; overlay.onclick=null; r(v); }; }); }
+
+function showAbilities(){
+  const cards=FIDS.map(f=>{
+    const a=ABILITIES[FACTIONS[f].ability];
+    return `<section class="ability-modal-card" style="--f:var(--${f})"><h3>${FACTIONS[f].name} · ${a.name}</h3><p>${a.text}</p></section>`;
+  }).join('');
+  modal(`<h2>Faction abilities</h2><div class="ability-modal-grid">${cards}</div><h3>Core combat rules</h3><ul class="ability-rules"><li>A new creature waits one turn.</li><li>In your combat phase, each creature attacks once. Play your cards before the first attack.</li><li>Fear 6 or more or Sneak lets a creature attack the player past enemy creatures. Guard stops both.</li><li>A direct attack deals half the chosen stat, rounded up.</li><li>If the enemy has no creatures, anyone can attack the player.</li></ul><button class="primary" data-m="close">Close</button>`);
+}
 
 function showArtGallery(id){
   const c=CARDS[id]; if(!c) return;
@@ -953,6 +992,7 @@ app.addEventListener('click',e=>{
   if(d.act==='copysim'){ copyToClipboardFallback(setup.simReport); b.textContent='Copied'; return; }
   if(d.act==='clearhist'){ store.set('wp-games2',[]); return render(); }
   if(d.act==='quit'){ game++; busy=false; overlay.innerHTML=''; closeNet(); screen='setup'; return render(); }
+  if(d.act==='abilities') return showAbilities();
   if(screen!=='game'||busy||botTurnNow()||G.winner!==null) return;
   if(isOnline() && G.active!==net.myIdx) return;
   const p=G.players[G.active];
