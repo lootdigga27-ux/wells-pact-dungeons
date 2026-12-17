@@ -605,7 +605,10 @@ async function handleNetMessage(msg){
 /* ---- card markup ---- */
 function cardHTML(id,{inst,cls='',data='',tag='button'}={}){
   const c=CARDS[id], f=fid(id);
-  const art=ART[id]?`<img src="${ART[id]}" alt="">`:`${sigil(f)}<span>${showId(id)}</span>`;
+  const [folder,ext]=({ELF:['Forest','png'],DWA:['Mountains','jpg'],HUM:['Plains','png'],ORC:['Abyss','png']})[f];
+  const localSrc=folder+'/'+id+'.'+ext;
+  const fallback=encodeURIComponent(`${sigil(f)}<span>${showId(id)}</span>`);
+  const art=ART[id]?`<img src="${ART[id]}" alt="">`:`<img src="${localSrc}" alt="" data-fallback="${fallback}" onerror="this.outerHTML=decodeURIComponent(this.dataset.fallback)">`;
   const body=c.type==='spell'
     ? `<div class="sp">${Object.entries(c.buff).map(([s,v])=>`+${v} ${s}`).join(' · ')}</div>`
     : `<div class="st">${STATS.map(s=>{const up=inst&&inst.buffs[s];const terror=s==='FEAR'&&(inst?statOf(inst,s):c.stats[s])>=TERROR;return `<div class="${up?'up':''} ${terror?'terror':''}"><small>${s}</small><b>${inst?statOf(inst,s):c.stats[s]}</b></div>`}).join('')}</div>`;
