@@ -86,6 +86,14 @@ ul.rules{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 /* overlay */
 .over{position:fixed;inset:0;background:#050b0eee;display:grid;place-items:center;z-index:20;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto}
 .over .box{width:min(460px,100%);background:var(--stone);border:1px solid var(--brass);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;max-height:100%;overflow:auto}
+.gallery-backdrop{position:fixed;inset:0;background:#050b0ef2;display:grid;place-items:center;z-index:30;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));overflow:auto}
+.gallery-dialog{width:min(960px,100%);max-height:100%;overflow:auto;background:var(--stone);border:1px solid var(--brass);border-radius:8px;padding:16px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.8fr);gap:18px;align-items:center}
+.gallery-art{display:block;width:100%;height:min(76vh,820px);object-fit:contain;background:#0b1114}
+.gallery-info{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.gallery-painting{font-style:italic;color:var(--vellum)}
+.gallery-year,.gallery-bio{color:var(--dim)}
+.gallery-tale{margin:0;color:var(--vellum);font-style:italic}
+@media (max-width:620px){.gallery-dialog{grid-template-columns:1fr;gap:12px;padding:12px}.gallery-art{height:min(58vh,560px)}}
 .duel{display:flex;gap:18px;justify-content:center;align-items:flex-start}
 .side{display:flex;flex-direction:column;align-items:center;gap:6px}
 .die{width:54px;height:60px;display:grid;place-items:center;background:var(--vellum);color:var(--vink);font:400 1.5rem var(--display);clip-path:polygon(50% 0,100% 27%,100% 73%,50% 100%,0 73%,0 27%)}
@@ -162,7 +170,7 @@ S('HUM_15','Sunlit Charge',3,{STR:3,FEAR:1},'N. C. Wyeth','Horns sound as the ca
 
 C('ORC_01','Bog Goblin',1,2,3,1,3,'John Bauer','Small teeth, rusty dagger, zero mercy.');
 C('ORC_02','Pit Thrall',1,3,2,1,3,'Gustave Doré','Dragged from the ash pits to break enemy shields.');
-C('ORC_03','Bone Raider',1,3,2,1,4,'Gustave Doré','He wears the ribs of fallen knights as war-plate.');
+C('ORC_03','Bone Raider',1,3,2,1,4,'Sidney Sime','He wears the ribs of fallen knights as war-plate.');
 C('ORC_04','Swamp Stalker',2,4,4,1,4,'John Bauer','Moss-covered and patient beneath black water.');
 C('ORC_05','Ash Shaman',2,2,3,5,4,'Sidney Sime','He reads victory in the smoke of burning idols.');
 C('ORC_06','Skull Crusher',2,5,2,1,5,'John Bauer','One swing of his oak club splinters steel.');
@@ -188,22 +196,27 @@ for(const id of ['HUM_01','HUM_04','HUM_07','HUM_10','HUM_11']) CARDS[id].abilit
 for(const id of ['ORC_02','ORC_04','ORC_08','ORC_11']) CARDS[id].ability='rage';
 
 const showId=id=>FACTIONS[id.slice(0,3)].code+id.slice(3);
-const PAINTINGS={
-  ELF_01:['Pan the Fisher','Two Fishing Pans','Arnold Böcklin'],
-  ELF_06:['Beech Forest','Beech Forest in Switzerland','Ivan Shishkin'],
-  ELF_09:['Morning Bears','Morning in a Pine Forest','Ivan Shishkin'],
-  DWA_01:['Nibelung Digger','Alberich and the Enslaved Nibelungs','Arthur Rackham'],
-  DWA_10:["Lander's Peak","The Rocky Mountains, Lander's Peak",'Albert Bierstadt'],
-  DWA_12:['The Watzmann','The Watzmann','Caspar David Friedrich'],
-  HUM_01:['Rye','Rye','Ivan Shishkin'],
-  HUM_04:['Cameliard Duel','Two Knights do Battle before Cameliard','Howard Pyle'],
-  HUM_07:['Crossroads Knight','Knight at the Crossroads','Viktor Vasnetsov'],
-  HUM_13:['Excalibur','Excalibur the Sword','Howard Pyle'],
-  ORC_01:['The Trolls','The Princess and the Trolls','John Bauer'],
-  ORC_13:['Leviathan','The Destruction of Leviathan','Gustave Doré'],
-  ORC_15:['The Ninth Wave','The Ninth Wave','Ivan Aivazovsky']
+const ARTIST_BIOS={
+  'Arthur Rackham':'English illustrator celebrated for richly detailed pen-and-ink drawings and atmospheric watercolor book illustrations.',
+  'Edmund Dulac':'French-born British illustrator known for elegant watercolor illustrations in classic books.',
+  'Warwick Goble':'British illustrator known for delicate watercolor scenes from fairy tales and folklore.',
+  'Charles Robinson':'English illustrator and decorative artist associated with children’s books and Art Nouveau design.',
+  'Virginia Frances Sterrett':'American illustrator whose intricate, dreamlike work appeared in classic fairy-tale books.',
+  'Ivan Bilibin':'Russian illustrator and stage designer who brought folkloric subjects to life with ornamental detail.',
+  'Willy Pogany':'Hungarian-born illustrator and designer known for imaginative book art and theatrical work.',
+  'Howard Pyle':'American illustrator and writer whose historical adventure art helped shape American illustration.',
+  'H. J. Ford':'English illustrator best known for detailed work in Andrew Lang’s fairy books.',
+  'N. C. Wyeth':'American illustrator and muralist known for dramatic scenes of adventure and history.',
+  'John Bauer':'Swedish painter and illustrator whose fairy-tale images helped define Nordic folklore art.',
+  'Gustave Doré':'French artist and illustrator acclaimed for monumental engravings in classic books.',
+  'Sidney Sime':'British artist celebrated for imaginative fantasy illustrations, including work for Lord Dunsany.',
+  'Arnold Böcklin':'Swiss Symbolist painter known for mythic subjects and dreamlike landscapes.',
+  'Ivan Shishkin':'Russian landscape painter celebrated for detailed forest and woodland scenes.',
+  'Albert Bierstadt':'German-American landscape painter known for expansive, luminous views of the American West.',
+  'Caspar David Friedrich':'German Romantic painter known for symbolic landscapes and solitary figures.',
+  'Viktor Vasnetsov':'Russian painter associated with historical, mythological, and folkloric subjects.',
+  'Ivan Aivazovsky':'Russian-Armenian painter celebrated for luminous seascapes and maritime scenes.'
 };
-for(const [id,[name,painting,artist]] of Object.entries(PAINTINGS)) Object.assign(CARDS[id],{oldName:CARDS[id].name,name,painting,artist});
 
 const plain=t=>' '+t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bthe\b/g,' ').replace(/\s+/g,' ').trim()+' ';
 function toId(file){
@@ -420,6 +433,8 @@ const SIGIL={
 };
 const sigil=f=>`<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${SIGIL[f]}</svg>`;
 const fid=id=>id.slice(0,3);
+const CARD_ART_FILES={ELF:['Forest','png'],DWA:['Mountains','jpg'],HUM:['Plains','png'],ORC:['Abyss','png']};
+function localCardArtSrc(id){const [folder,ext]=CARD_ART_FILES[fid(id)];return folder+'/'+id+'.'+ext;}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---- card art: files named by card ID, kept in this browser ---- */
@@ -605,8 +620,7 @@ async function handleNetMessage(msg){
 /* ---- card markup ---- */
 function cardHTML(id,{inst,cls='',data='',tag='button'}={}){
   const c=CARDS[id], f=fid(id);
-  const [folder,ext]=({ELF:['Forest','png'],DWA:['Mountains','jpg'],HUM:['Plains','png'],ORC:['Abyss','png']})[f];
-  const localSrc=folder+'/'+id+'.'+ext;
+  const localSrc=localCardArtSrc(id);
   const fallback=encodeURIComponent(`${sigil(f)}<span>${showId(id)}</span>`);
   const art=ART[id]?`<img src="${ART[id]}" alt="">`:`<img src="${localSrc}" alt="" data-fallback="${fallback}" onerror="this.outerHTML=decodeURIComponent(this.dataset.fallback)">`;
   const body=c.type==='spell'
@@ -614,7 +628,7 @@ function cardHTML(id,{inst,cls='',data='',tag='button'}={}){
     : `<div class="st">${STATS.map(s=>{const up=inst&&inst.buffs[s];const terror=s==='FEAR'&&(inst?statOf(inst,s):c.stats[s])>=TERROR;return `<div class="${up?'up':''} ${terror?'terror':''}"><small>${s}</small><b>${inst?statOf(inst,s):c.stats[s]}</b></div>`}).join('')}</div>`;
   const zz=inst&&inst.born===G.turn&&G.players[G.active].board.includes(inst)?'<i class="zz">waits</i>':inst&&inst.acted&&G.players[G.active].board.includes(inst)?'<i class="zz">done</i>':'';
   const kw=c.type==='creature'?`<div class="kw">${c.ability?ABILITIES[c.ability].name:''}</div>`:'';
-  return `<${tag} class="card ${cls}" style="--f:var(--${f})" ${data} aria-label="${c.name}, cost ${c.cost}${c.ability?', '+ABILITIES[c.ability].name:''}"><b class="cost">${c.cost}</b>${zz}<div class="art">${art}</div><div class="nm">${c.name}</div>${kw}${body}</${tag}>`;
+  return `<${tag} class="card ${cls}" data-card="${id}" style="--f:var(--${f})" ${data} aria-label="${c.name}, cost ${c.cost}${c.ability?', '+ABILITIES[c.ability].name:''}"><b class="cost">${c.cost}</b>${zz}<div class="art">${art}</div><div class="nm">${c.name}</div>${kw}${body}</${tag}>`;
 }
 
 /* ---- setup screen ---- */
@@ -754,6 +768,27 @@ function render(){
 /* ---- flow ---- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function modal(html){ overlay.innerHTML=`<div class="over" role="dialog" aria-modal="true"><div class="box">${html}</div></div>`; overlay.querySelector('[data-m]')?.focus({preventScroll:true}); return new Promise(r=>{ overlay.onclick=e=>{ const b=e.target.closest('[data-m]'); if(!b)return; const v=b.dataset.m; if(v==='copy'){copyReport();return;} overlay.innerHTML=''; overlay.onclick=null; r(v); }; }); }
+
+function showArtGallery(id){
+  const c=CARDS[id]; if(!c) return;
+  const bio=ARTIST_BIOS[c.artist]||'';
+  const gallery=document.createElement('div');
+  gallery.innerHTML=`<div class="gallery-backdrop" role="dialog" aria-modal="true" aria-label="${c.name} artwork"><div class="gallery-dialog">
+    <img class="gallery-art" src="${ART[id]||localCardArtSrc(id)}" alt="${c.painting||c.name}">
+    <div class="gallery-info"><h2>${c.name}</h2>${c.painting?`<p class="gallery-painting">${c.painting}</p>`:''}<p>${c.artist}</p>${c.year?`<p class="gallery-year">${c.year}</p>`:''}${bio?`<p class="gallery-bio">${bio}</p>`:''}<blockquote class="gallery-tale">“${c.tale}”</blockquote><button type="button" data-gallery-close>Close</button></div>
+  </div></div>`;
+  const close=()=>{
+    gallery.remove();
+    document.removeEventListener('keydown',onKey);
+  };
+  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
+  gallery.onclick=e=>{
+    if(e.target===gallery.querySelector('.gallery-backdrop')||e.target.closest('[data-gallery-close]')) close();
+  };
+  document.body.appendChild(gallery);
+  document.addEventListener('keydown',onKey);
+  gallery.querySelector('[data-gallery-close]').focus({preventScroll:true});
+}
 
 async function showDuel(r,attacker){
   const side=(id,die,stat,total,lost)=>`<div class="side ${lost?'':''}">${cardHTML(id,{tag:'div'})}<div class="die rolling">${die}</div><div class="total">…</div><span class="small dim">${stat} + die ÷ 2</span></div>`;
@@ -909,6 +944,12 @@ app.addEventListener('click',e=>{
   else if(d.act==='cancel') sel=null;
   else if(d.act==='end') return passTurn();
   render();
+});
+document.addEventListener('contextmenu',e=>{
+  const card=e.target instanceof Element?e.target.closest('[data-card]'):null;
+  if(!card) return;
+  e.preventDefault();
+  showArtGallery(card.dataset.card);
 });
 app.addEventListener('input',e=>{
   if(e.target.id==='joincode'){ setup.joinCode=e.target.value.toUpperCase(); store.set('wp-setup2',setup); }
