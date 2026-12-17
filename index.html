@@ -91,7 +91,8 @@ ul.rules{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .gallery-art{display:block;width:100%;height:min(76vh,820px);object-fit:contain;background:#0b1114}
 .gallery-info{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .gallery-painting{font-style:italic;color:var(--vellum)}
-.gallery-year,.gallery-bio{color:var(--dim)}
+.gallery-year,.gallery-bio,.gallery-source{color:var(--dim)}
+.gallery-source{font-size:.9rem}
 .gallery-tale{margin:0;color:var(--vellum);font-style:italic}
 @media (max-width:620px){.gallery-dialog{grid-template-columns:1fr;gap:12px;padding:12px}.gallery-art{height:min(58vh,560px)}}
 .duel{display:flex;gap:18px;justify-content:center;align-items:flex-start}
@@ -118,8 +119,20 @@ const FACTIONS = {
   HUM:{name:'Plains',code:'PLA',ability:'formation'}, ORC:{name:'Abyss',code:'ABY',ability:'rage'}
 };
 const CARDS = {};
-function C(id,name,cost,s,k,m,f,artist,tale){ CARDS[id]={id,name,cost,type:'creature',stats:{STR:s,SKL:k,MAG:m,FEAR:f},artist,tale}; }
-function S(id,name,cost,buff,artist,tale,note){ CARDS[id]={id,name,cost,type:'spell',buff,artist,tale,note}; }
+function C(id,name,cost,s,k,m,f,artist,tale,painting,year,source){
+  const c={id,name,cost,type:'creature',stats:{STR:s,SKL:k,MAG:m,FEAR:f},artist,tale};
+  if(painting) c.painting=painting;
+  if(year) c.year=year;
+  if(source) c.source=source;
+  CARDS[id]=c;
+}
+function S(id,name,cost,buff,artist,tale,note,painting,year,source){
+  const c={id,name,cost,type:'spell',buff,artist,tale,note};
+  if(painting) c.painting=painting;
+  if(year) c.year=year;
+  if(source) c.source=source;
+  CARDS[id]=c;
+}
 C('ELF_01','Forest Scout',1,2,4,2,1,'Arthur Rackham','She hears a snapped twig three leagues before the boots arrive.');
 C('ELF_02','Moon Sprite',1,1,3,4,1,'Edmund Dulac','Born from silver dew, fading before dawn.');
 C('ELF_03','Willow Wisp',1,1,2,4,2,'Warwick Goble','Follow its lantern into the bog and never find the road again.');
@@ -136,20 +149,20 @@ C('ELF_13','Oberon, Forest King',6,6,9,10,7,'Arthur Rackham','When the Deep Wood
 S('ELF_14','Glamour Veil',2,{SKL:3},'Charles Robinson','Strike at the shimmer, hit only empty air.');
 S('ELF_15',"Nature's Wrath",3,{MAG:4},'Arthur Rackham','The tempest remembers every oath broken in the dark.');
 
-C('DWA_01','Tunnel Digger',1,3,3,1,2,'Arthur Rackham','First into the dark, last to drop his pickaxe.');
-C('DWA_02','Ember Apprentice',1,2,3,3,1,'Ivan Bilibin','Sparks in his beard, bellows in his hands.');
+C('DWA_01','Tunnel Digger',1,3,3,1,2,'Arthur Rackham','First into the dark, last to drop his pickaxe.','Alberich and the Enslaved Nibelungs','1910','The Rhinegold & The Valkyrie');
+C('DWA_02','Ember Apprentice',1,2,3,3,1,'Arthur Rackham','Sparks in his beard, bellows in his hands.','Illustration from The Rhinegold & The Valkyrie','1910','The Rhinegold & The Valkyrie');
 C('DWA_03','Stone Slinger',1,2,4,1,2,'Willy Pogany','A granite pebble at forty paces cracks an iron helm.');
-C('DWA_04','Ironclad Miner',2,5,3,1,2,'Arthur Rackham','Forged plate thicker than a vault door.');
-C('DWA_05','Rune Scribe',2,2,4,5,2,'Ivan Bilibin','One chiseled glyph turns ordinary steel into dragon-bane.');
+C('DWA_04','Ironclad Miner',2,5,3,1,2,'Francisco Goya','Forged plate thicker than a vault door.','The Forge','c. 1817','The Frick Collection, New York');
+C('DWA_05','Rune Scribe',2,2,4,5,2,'Alessandro Magnasco','One chiseled glyph turns ordinary steel into dragon-bane.','The Alchemist','c. 1700–1740','Nationalmuseum, Stockholm');
 C('DWA_06','Anvil Smith',2,4,5,2,2,'Arthur Rackham','The rhythm of his hammer echoes through seven caverns.');
-C('DWA_07','Shieldbreaker',3,7,5,1,4,'Ivan Bilibin','No oak wall or tower shield survives his twin-headed maul.');
-C('DWA_08','Magma Forgemaster',3,5,4,6,4,'Willy Pogany','He tempers blades in the molten veins beneath the Well.');
-C('DWA_09','Clockwork Golem',3,6,5,2,5,'Ivan Bilibin','Wound with brass keys and fueled by glowing coal.');
+C('DWA_07','Shieldbreaker',3,7,5,1,4,'Viktor Vasnetsov','No oak wall or tower shield survives his twin-headed maul.','Bogatyrs','1898','Tretyakov Gallery, Moscow');
+C('DWA_08','Magma Forgemaster',3,5,4,6,4,'Adolph von Menzel','He tempers blades in the molten veins beneath the Well.','Eisenwalzwerk (Modern Cyclopes)','1872–1875','Alte Nationalgalerie, Berlin');
+C('DWA_09','Clockwork Golem',3,6,5,2,5,'Leonardo da Vinci','Wound with brass keys and fueled by glowing coal.','Studies of Military Tank-like Machines','c. 1485','The British Museum, London');
 C('DWA_10','Deepdelve Thane',4,8,6,3,5,'Willy Pogany','He holds the narrow bridge alone until the clan regroups.');
-C('DWA_11','Dragon-Slayer Guard',4,7,7,3,6,'Arthur Rackham','His cloak is stitched from scales stripped off the deep wyrms.');
-C('DWA_12','Mountain High King',5,9,7,4,7,'Ivan Bilibin','Beneath his crown rests the unbroken memory of the first forge.');
+C('DWA_11','Dragon-Slayer Guard',4,7,7,3,6,'Arthur Rackham','His cloak is stitched from scales stripped off the deep wyrms.','Siegfried Slaying Fafnir','1911','Siegfried & The Twilight of the Gods');
+C('DWA_12','Mountain High King',5,9,7,4,7,'Viktor Vasnetsov','Beneath his crown rests the unbroken memory of the first forge.','Tsar Ivan the Terrible','1897','Tretyakov Gallery, Moscow');
 C('DWA_13','Fafnir, Vault Wyrm',6,10,7,6,9,'Arthur Rackham','Greed twisted the ancient guardian into a beast of fire and gold.');
-S('DWA_14','Runic Armor',2,{STR:3},'Ivan Bilibin','Carved in stone, bound in iron.');
+S('DWA_14','Runic Armor',2,{STR:3},'Albrecht Dürer','Carved in stone, bound in iron.',undefined,'Knight, Death and the Devil','1513','Engraving');
 S('DWA_15','Forge Blast',3,{STR:2,SKL:2},'Willy Pogany','Superheated slag scatters the front line.');
 
 C('HUM_01','Village Squire',1,3,3,1,1,'Howard Pyle','Carrying a borrowed shield and a stubborn dream.');
@@ -215,7 +228,12 @@ const ARTIST_BIOS={
   'Albert Bierstadt':'German-American landscape painter known for expansive, luminous views of the American West.',
   'Caspar David Friedrich':'German Romantic painter known for symbolic landscapes and solitary figures.',
   'Viktor Vasnetsov':'Russian painter associated with historical, mythological, and folkloric subjects.',
-  'Ivan Aivazovsky':'Russian-Armenian painter celebrated for luminous seascapes and maritime scenes.'
+  'Ivan Aivazovsky':'Russian-Armenian painter celebrated for luminous seascapes and maritime scenes.',
+  'Alessandro Magnasco':'Italian late Baroque painter known for expressive, rapidly painted scenes of monks, ruins, and storms.',
+  'Francisco Goya':'Spanish painter and printmaker whose work ranged from royal portraiture to sharp social commentary.',
+  'Adolph von Menzel':'German Realist painter and illustrator noted for historical scenes and vivid depictions of modern industry.',
+  'Leonardo da Vinci':'Italian Renaissance artist, engineer, and scientist renowned for painting and notebooks on anatomy and mechanics.',
+  'Albrecht Dürer':'German Renaissance artist and printmaker celebrated for technically precise woodcuts and engravings.'
 };
 
 const plain=t=>' '+t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bthe\b/g,' ').replace(/\s+/g,' ').trim()+' ';
@@ -433,8 +451,22 @@ const SIGIL={
 };
 const sigil=f=>`<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${SIGIL[f]}</svg>`;
 const fid=id=>id.slice(0,3);
-const CARD_ART_FILES={ELF:['Forest','png'],DWA:['Mountains','jpg'],HUM:['Plains','png'],ORC:['Abyss','png']};
-function localCardArtSrc(id){const [folder,ext]=CARD_ART_FILES[fid(id)];return folder+'/'+id+'.'+ext;}
+const CARD_ART_FILES={
+  ELF:{folder:'Forest',ext:'png'},
+  DWA:{folder:'Mountains',files:{
+    DWA_01:'DWA_01.jpg.jpg',DWA_02:'DWA_02.jpg.jpg',DWA_03:'DWA_03.jpg',
+    DWA_04:'DWA_04.jpg',DWA_05:'DWA_05.jpg.jpg',DWA_06:'DWA_06.jpg',
+    DWA_07:'DWA_07.jpg.jpg',DWA_08:'DWA_08.jpg.jpg',DWA_09:'DWA_09.jpg.jpg',
+    DWA_10:'DWA_10.jpg',DWA_11:'DWA_11.jpg.jpg',DWA_12:'DWA_12.jpg',
+    DWA_13:'DWA_13.jpg',DWA_14:'DWA_14.jpg.jpg',DWA_15:'DWA_15.jpg'
+  }},
+  HUM:{folder:'Plains',ext:'png'},
+  ORC:{folder:'Abyss',ext:'png'}
+};
+function localCardArtSrc(id){
+  const art=CARD_ART_FILES[fid(id)];
+  return art.folder+'/'+(art.files?art.files[id]:id+'.'+art.ext);
+}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---- card art: files named by card ID, kept in this browser ---- */
@@ -775,7 +807,7 @@ function showArtGallery(id){
   const gallery=document.createElement('div');
   gallery.innerHTML=`<div class="gallery-backdrop" role="dialog" aria-modal="true" aria-label="${c.name} artwork"><div class="gallery-dialog">
     <img class="gallery-art" src="${ART[id]||localCardArtSrc(id)}" alt="${c.painting||c.name}">
-    <div class="gallery-info"><h2>${c.name}</h2>${c.painting?`<p class="gallery-painting">${c.painting}</p>`:''}<p>${c.artist}</p>${c.year?`<p class="gallery-year">${c.year}</p>`:''}${bio?`<p class="gallery-bio">${bio}</p>`:''}<blockquote class="gallery-tale">“${c.tale}”</blockquote><button type="button" data-gallery-close>Close</button></div>
+    <div class="gallery-info"><h2>${c.name}</h2>${c.painting?`<p class="gallery-painting">${c.painting}</p>`:''}<p>${c.artist}</p>${c.year?`<p class="gallery-year">${c.year}</p>`:''}${c.source?`<p class="gallery-source">Source: ${c.source}</p>`:''}${bio?`<p class="gallery-bio">${bio}</p>`:''}<blockquote class="gallery-tale">“${c.tale}”</blockquote><button type="button" data-gallery-close>Close</button></div>
   </div></div>`;
   const close=()=>{
     gallery.remove();
