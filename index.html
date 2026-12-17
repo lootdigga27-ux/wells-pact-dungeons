@@ -34,10 +34,30 @@ select,input[type=file]{font:500 1rem var(--body);color:var(--ink);background:va
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 /* setup */
 .panel{background:var(--stone);border:1px solid var(--line);border-radius:6px;padding:16px}
+.menu-header{text-align:center;padding:20px 12px 16px;background:radial-gradient(circle at 50% 45%,#d9ad4e18 0,#0e1a1f00 68%);position:relative}
+.menu-header h1{font-size:clamp(2.4rem,8vw,3.6rem);letter-spacing:.04em;text-shadow:0 2px 18px #d9ad4e30}
+.menu-header p{margin:auto;color:var(--dim);letter-spacing:.04em}
+.ornate-divider{display:flex;align-items:center;gap:8px;width:min(420px,88%);margin:10px auto}
+.ornate-divider i{height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--brass))}
+.ornate-divider i:last-child{background:linear-gradient(90deg,var(--brass),transparent)}
+.ornate-divider b{width:8px;height:8px;border:1px solid var(--brass);transform:rotate(45deg);box-shadow:0 0 8px #d9ad4e55}
+.setup-panel{border-color:#4a6170;background:linear-gradient(145deg,#17262d,#101e24)}
+.mode-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#0d181d}
+.mode-tabs button{border:0;border-right:1px solid var(--line);border-radius:0;padding:11px 8px;background:transparent;color:var(--dim)}
+.mode-tabs button:last-child{border-right:0}
+.mode-tabs button[aria-pressed=true]{background:linear-gradient(#334a50,#263d43);color:var(--ink);box-shadow:inset 0 -2px var(--brass)}
+.start-match{width:100%;padding:13px 18px;font-size:1.08rem;transition:transform .18s,box-shadow .18s}
+.start-match:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 22px #d9ad4e44}
+.menu-drawer{background:linear-gradient(145deg,var(--stone),#111d22);border-color:#405c66}
+.menu-drawer summary{padding:3px 0;color:var(--brass)}
+.drawer-content{padding-top:12px}
+.drawer-content .row{justify-content:center}
 .facs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-@media (max-width:520px){.facs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.fac{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-bottom:4px solid var(--f)}
-.fac svg{width:36px;height:36px;color:var(--f)}
+@media (max-width:520px){.facs{grid-template-columns:repeat(2,minmax(0,1fr))}.mode-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.mode-tabs button:nth-child(2){border-right:0}.mode-tabs button:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.fac{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;overflow:hidden;isolation:isolate}
+.fac svg{width:36px;height:36px;color:var(--f);z-index:3}
+.fac-name{font:400 1.05rem var(--display);z-index:3}
+.fac small{color:var(--brass);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;z-index:3}
 button[aria-pressed=true]{background:#33505a;border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
 button.fac[aria-pressed=true]{border-bottom-color:var(--f)}
 label.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
@@ -66,6 +86,21 @@ div.hero{cursor:default}
 .hand{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 8px;min-height:calc(var(--cw)*1.42 + 20px)}
 /* card */
 .card{width:var(--cw);flex:none;display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--stone);border:1.5px solid var(--f);border-radius:7px;text-align:center;position:relative;font-weight:500}
+.card .frame-deco,.fac .frame-deco{position:absolute;inset:3px;border-radius:4px;pointer-events:none;z-index:2}
+.card .frame-deco{inset:3px}
+.card.biome-ELF{border:2px solid #b59b52;box-shadow:0 0 0 2px #17452f,inset 0 0 14px #2d8a5777}
+.card.biome-ELF .frame-deco,.fac.biome-ELF .frame-deco{border:1px solid #86b76c;background:radial-gradient(circle at 0 0,#86b76c 0 2px,transparent 3px),radial-gradient(circle at 100% 100%,#86b76c 0 2px,transparent 3px);box-shadow:inset 0 0 8px #2d8a5744}
+.fac.biome-ELF{border:1px solid #b59b52;border-bottom:4px solid #4f8f5f;background:linear-gradient(145deg,#183c2d,#10271f);box-shadow:inset 0 0 12px #2d8a5744}
+.card.biome-DWA{border:2px solid #ad7043;box-shadow:0 0 0 2px #3b2a25,inset 0 0 14px #050505cc}
+.card.biome-DWA .frame-deco,.fac.biome-DWA .frame-deco{border:1px solid #d08e52;background:radial-gradient(circle at 0 0,#d08e52 0 2px,transparent 3px),radial-gradient(circle at 100% 0,#d08e52 0 2px,transparent 3px),radial-gradient(circle at 0 100%,#d08e52 0 2px,transparent 3px),radial-gradient(circle at 100% 100%,#d08e52 0 2px,transparent 3px);box-shadow:inset 0 0 9px #000}
+.fac.biome-DWA{border:1px solid #ad7043;border-bottom:4px solid #c0722f;background:linear-gradient(145deg,#3d2d27,#201b1a);box-shadow:inset 0 0 10px #000}
+.card.biome-HUM{border:2px solid #e0bd54;box-shadow:0 0 0 2px #315a9c,inset 0 0 12px #e0bd5422}
+.card.biome-HUM .frame-deco,.fac.biome-HUM .frame-deco{border:1px solid #f2d477;background:linear-gradient(135deg,#f2d477 0 2px,transparent 2px) 0 0/14px 14px;box-shadow:inset 0 0 8px #315a9c55}
+.card.biome-HUM .nm{background:linear-gradient(90deg,#d9dfd2,#e7c66c,#d9dfd2);color:#17262d;border-top:1px solid #315a9c;border-bottom:1px solid #315a9c}
+.fac.biome-HUM{border:1px solid #e0bd54;border-bottom:4px solid #4a72c4;background:linear-gradient(145deg,#263c66,#192941);box-shadow:inset 0 0 10px #315a9c55}
+.card.biome-ORC{border:2px solid #8c2f35;box-shadow:0 0 0 2px #262125,inset 0 0 16px #b3363d88}
+.card.biome-ORC .frame-deco,.fac.biome-ORC .frame-deco{border:1px solid #b54a43;clip-path:polygon(0 0,18% 0,12% 8%,31% 0,50% 0,56% 8%,75% 0,100% 0,100% 18%,92% 12%,100% 31%,100% 50%,92% 56%,100% 75%,100% 100%,82% 100%,88% 92%,69% 100%,50% 100%,44% 92%,25% 100%,0 100%,0 82%,8% 88%,0 69%,0 50%,8% 44%,0 25%);box-shadow:inset 0 0 12px #d4573f66}
+.fac.biome-ORC{border:1px solid #8c2f35;border-bottom:4px solid #a1403f;background:linear-gradient(145deg,#352026,#1b1619);box-shadow:inset 0 0 12px #b3363d66}
 .card .art{height:calc(var(--cw)*.82);background:var(--vellum);color:var(--f);display:grid;place-items:center;position:relative;overflow:hidden}
 .card .art svg{width:52%;height:78%}
 .card .art img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
@@ -78,11 +113,11 @@ div.hero{cursor:default}
 .card .st .terror b,.card .st .terror small{color:#ff8a70}
 ul.rules{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .card .sp{font-size:.82rem;padding:5px 2px;min-height:2.35rem;color:var(--brass);font-weight:700}
-.card .cost{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--brass);color:#231a06;font:700 .95rem/24px var(--body);z-index:1}
+.card .cost{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--brass);color:#231a06;font:700 .95rem/24px var(--body);z-index:3}
 .card.sel{box-shadow:0 0 0 3px var(--brass);transform:translateY(-5px)}
 .card.target{box-shadow:0 0 0 3px var(--blood)}
 .card.off{filter:saturate(.35) brightness(.75)}
-.card .zz{position:absolute;top:3px;right:3px;font-size:.62rem;background:#000b;padding:1px 5px;border-radius:3px;z-index:1}
+.card .zz{position:absolute;top:3px;right:3px;font-size:.62rem;background:#000b;padding:1px 5px;border-radius:3px;z-index:3}
 /* overlay */
 .over{position:fixed;inset:0;background:#050b0eee;display:grid;place-items:center;z-index:20;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto}
 .over .box{width:min(460px,100%);background:var(--stone);border:1px solid var(--brass);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;max-height:100%;overflow:auto}
@@ -520,7 +555,7 @@ async function addArt(files){
 }
 
 /* ---- state ---- */
-const setup=Object.assign({mode:'bot',you:'ELF',them:'ORC',first:'random',catchUp:true,hp:30,joinCode:''},store.get('wp-setup3',{}));
+const setup=Object.assign({mode:'bot',you:'ELF',them:'ORC',first:'random',catchUp:true,hp:30,joinCode:''},store.get('wp-setup3',{}),{catchUp:true,hp:30});
 let screen='setup', G=null, sel=null, flash=null, note='', busy=false, game=0;
 let net={peer:null, conn:null, role:null, code:'', status:'', myIdx:0};
 const isOnline=()=>setup.mode==='host'||setup.mode==='join';
@@ -690,22 +725,22 @@ function cardHTML(id,{inst,cls='',data='',tag='button'}={}){
     : `<div class="st">${STATS.map(s=>{const up=inst&&inst.buffs[s];const terror=s==='FEAR'&&(inst?statOf(inst,s):c.stats[s])>=TERROR;return `<div class="${up?'up':''} ${terror?'terror':''}"><small>${s}</small><b>${inst?statOf(inst,s):c.stats[s]}</b></div>`}).join('')}</div>`;
   const zz=inst&&inst.born===G.turn&&G.players[G.active].board.includes(inst)?'<i class="zz">waits</i>':inst&&inst.acted&&G.players[G.active].board.includes(inst)?'<i class="zz">done</i>':'';
   const kw=c.type==='creature'?`<div class="kw">${c.ability?ABILITIES[c.ability].name:''}</div>`:'';
-  return `<${tag} class="card ${cls}" data-card="${id}" style="--f:var(--${f})" ${data} aria-label="${c.name}, cost ${c.cost}${c.ability?', '+ABILITIES[c.ability].name:''}"><b class="cost">${c.cost}</b>${zz}<div class="art">${art}</div><div class="nm">${c.name}</div>${kw}${body}</${tag}>`;
+  return `<${tag} class="card biome-${f} ${cls}" data-card="${id}" style="--f:var(--${f})" ${data} aria-label="${c.name}, cost ${c.cost}${c.ability?', '+ABILITIES[c.ability].name:''}"><b class="cost">${c.cost}</b>${zz}<span class="frame-deco" aria-hidden="true"></span><div class="art">${art}</div><div class="nm">${c.name}</div>${kw}${body}</${tag}>`;
 }
 
 /* ---- setup screen ---- */
 function facPicker(key){
-  return `<div class="facs">${FIDS.map(f=>`<button class="fac" style="--f:var(--${f})" data-set="${key}:${f}" aria-pressed="${setup[key]===f}">${sigil(f)}${FACTIONS[f].name}</button>`).join('')}</div>`;
+  return `<div class="facs">${FIDS.map(f=>`<button class="fac biome-${f}" style="--f:var(--${f})" data-set="${key}:${f}" aria-pressed="${setup[key]===f}"><span class="frame-deco" aria-hidden="true"></span>${sigil(f)}<span class="fac-name">${FACTIONS[f].name}</span><small>${ABILITIES[FACTIONS[f].ability].name}</small></button>`).join('')}</div>`;
 }
-const seg=(key,opts)=>`<div class="row">${opts.map(([v,t])=>`<button data-set="${key}:${v}" aria-pressed="${String(setup[key])===String(v)}">${t}</button>`).join('')}</div>`;
+const seg=(key,opts,cls='row')=>`<div class="${cls}">${opts.map(([v,t])=>`<button data-set="${key}:${v}" aria-pressed="${String(setup[key])===String(v)}">${t}</button>`).join('')}</div>`;
 function setupHTML(){
   const hist=store.get('wp-games2',[]);
   const avg=hist.length?(hist.reduce((n,g)=>n+g.rounds,0)/hist.length).toFixed(1):0;
   const online=isOnline();
   return `<div class="stack">
-  <header class="stack" style="gap:2px"><h1>The Well's Pact</h1><p class="dim">Dungeons · core combat prototype. Shop Phase and Shop Dice are off.</p></header>
-  <section class="panel stack">
-    ${seg('mode',[['bot','Solo vs Brawl Bot'],['duo','Two players, one screen'],['host','Host Online'],['join','Join Online']])}
+  <header class="menu-header"><div class="ornate-divider"><i></i><b></b><i></i></div><h1>The Well's Pact</h1><div class="ornate-divider"><i></i><b></b><i></i></div><p>Dungeons · A Dark-Fantasy Card Duel</p></header>
+  <section class="panel stack setup-panel">
+    ${seg('mode',[['bot','Solo vs Bot'],['duo','2P Local'],['host','Host Online'],['join','Join Online']],'mode-tabs')}
     <h3>${setup.mode==='bot'?'Your biome':online?'Your biome':'Player 1 biome'}</h3>${facPicker('you')}
     ${!online?`<h3>${setup.mode==='bot'?"Brawl Bot's biome":'Player 2 biome'}</h3>${facPicker('them')}`:''}
     ${setup.mode!=='join'?`<h3>Who goes first</h3>${seg('first',[['random','Coin flip'],['0',setup.mode==='bot'?'You':online?'Host (You)':'Player 1'],['1',setup.mode==='bot'?'Brawl Bot':online?'Opponent':'Player 2']])}`:''}
@@ -735,15 +770,10 @@ function setupHTML(){
         <p class="small">${net.status||'Enter the 4-character room code shared by the host.'}</p>
       </div>
     `:`
-      <div class="row">
-        <button class="primary" data-act="start">Start match</button>
-        <button data-act="sim100">Simulate 100 matches</button>
-      </div>
+      <button class="primary start-match" data-act="start">Start Match</button>
     `}
-    ${setup.simReport&&!online?`<div class="panel stack" style="background:var(--well);gap:8px"><h3>100-Match Balance Playtest (${FACTIONS[setup.you].name} vs ${FACTIONS[setup.them].name})</h3><p class="small">${setup.simReport}</p><div class="row"><button data-act="copysim">Copy balance report</button></div></div>`:''}
   </section>
-  <section class="panel stack">
-    <h2>Combat rules</h2>
+  <details class="menu-drawer"><summary>Combat Rules</summary><div class="drawer-content">
     <ul class="rules">
       <li>A new creature waits one turn.</li>
       <li>In your combat phase, each creature attacks once. Play your cards before the first attack.</li>
@@ -752,10 +782,9 @@ function setupHTML(){
       <li>If the enemy has no creatures, anyone can attack the player.</li>
     </ul>
     <ul class="rules">${FIDS.map(f=>{const a=ABILITIES[FACTIONS[f].ability];return `<li><b style="color:var(--${f})">${FACTIONS[f].name} · ${a.name}.</b> ${a.text}</li>`}).join('')}</ul>
-    <label class="chk"><input type="checkbox" id="r-catch" data-chk="catch" ${setup.catchUp?'checked':''}><span>Test option: the player going second gets 1 extra card and 1 extra Essence every turn</span></label>
-    <label class="chk"><input type="checkbox" id="r-hp" data-chk="hp" ${setup.hp===30?'checked':''}><span>Test option: 30 starting HP instead of 20</span></label>
-  </section>
-  ${hist.length?`<section class="panel stack"><h2>Your playtests</h2><p>${hist.length} finished, ${avg} turns each on average. First player won ${hist.filter(g=>g.firstWon).length}.</p><div class="row"><button data-act="clearhist">Clear record</button></div></section>`:''}
+  </div></details>
+  ${!online?`<details class="menu-drawer"><summary>Simulate 100 Matches</summary><div class="drawer-content"><p class="small dim">Run a 100-match balance test for your selected factions.</p><div class="row"><button data-act="sim100">Simulate 100 Matches</button></div>${setup.simReport?`<div class="panel stack" style="background:var(--well);gap:8px;margin-top:12px"><h3>100-Match Balance Playtest (${FACTIONS[setup.you].name} vs ${FACTIONS[setup.them].name})</h3><p class="small">${setup.simReport}</p><div class="row"><button data-act="copysim">Copy balance report</button></div></div>`:''}</div></details>`:''}
+  ${hist.length?`<details class="menu-drawer"><summary>Your Playtests</summary><div class="drawer-content"><p>${hist.length} finished, ${avg} turns each on average. First player won ${hist.filter(g=>g.firstWon).length}.</p><div class="row"><button data-act="clearhist">Clear record</button></div></div></details>`:''}
   </div>`;
 }
 
@@ -1041,10 +1070,6 @@ app.addEventListener('input',e=>{
 app.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='artin') return addArt(t.files);
-  const k=t.dataset.chk; if(!k) return;
-  if(k==='catch') setup.catchUp=t.checked;
-  if(k==='hp') setup.hp=t.checked?30:20;
-  store.set('wp-setup3',setup); render();
 });
 
 /* ---- fast 100-match headless playtest simulator ---- */
