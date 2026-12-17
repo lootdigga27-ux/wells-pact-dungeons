@@ -728,12 +728,6 @@ function setupHTML(){
     <label class="chk"><input type="checkbox" id="r-catch" data-chk="catch" ${setup.catchUp?'checked':''}><span>Test option: the player going second gets 1 extra card and 1 extra Essence every turn</span></label>
     <label class="chk"><input type="checkbox" id="r-hp" data-chk="hp" ${setup.hp===30?'checked':''}><span>Test option: 30 starting HP instead of 20</span></label>
   </section>
-  <section class="panel stack">
-    <h2>Card art</h2>
-    <p class="small dim">Name each picture after its card or painting, such as Leviathan.jpg. Card numbers like ABY_13.jpg work too. Pictures stay in this browser only.</p>
-    <input type="file" id="artin" accept="image/*" multiple>
-    <p class="small">${setup.artMsg||`${Object.keys(ART).length} of 60 cards have art.`}</p>
-  </section>
   ${hist.length?`<section class="panel stack"><h2>Your playtests</h2><p>${hist.length} finished, ${avg} turns each on average. First player won ${hist.filter(g=>g.firstWon).length}.</p><div class="row"><button data-act="clearhist">Clear record</button></div></section>`:''}
   </div>`;
 }
@@ -766,8 +760,15 @@ function midHTML(){
     const them=G.players[1-h].board, d=sel.target==='face'?null:them.find(c=>c.uid===sel.target);
     const btns=STATS.map(s=>{
       if(!d) return `<button data-stat="${s}"><small>${s}</small><b>${faceDamage(a,s)}</b><small>damage</small></button>`;
-      const av=duelStat(p.board,a,s,true), dv=duelStat(them,d,s,false), o=odds(av,dv);
-      return `<button data-stat="${s}"><small>${s}</small><b>${av} v ${dv}</b><small>${Math.round(o.win*100)}% win</small></button>`;
+      const av=duelStat(p.board,a,s,true), dv=duelStat(them,d,s,false);
+      const bonus=av-CARDS[a.cardId].stats[s];
+      const sources=[];
+      if(ability(a)==='formation' && p.board.length>1) sources.push('Formation');
+      if(ability(a)==='rage') sources.push('Rage');
+      if(a.buffs[s]>0) sources.push('buff');
+      const source=sources.length>1?'buff':sources[0];
+      const buffLabel=bonus>0?`<small style="color:var(--brass)">+${bonus} ${source}</small>`:'<small></small>';
+      return `<button data-stat="${s}"><small>${s}</small><b>${av} v ${dv}</b>${buffLabel}</button>`;
     }).join('');
     return `<div class="row" style="justify-content:space-between"><b>${d?`Duel ${CARDS[d.cardId].name}`:'Direct attack'}: choose a stat</b><button data-act="cancel">Cancel</button></div><div class="stats4">${btns}</div>`;
   }
