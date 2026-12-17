@@ -151,19 +151,19 @@ S('ELF_15',"Nature's Wrath",3,{MAG:4},'Arthur Rackham','The tempest remembers ev
 
 C('DWA_01','Tunnel Digger',1,3,3,1,2,'Arthur Rackham','First into the dark, last to drop his pickaxe.','Alberich and the Enslaved Nibelungs','1910','The Rhinegold & The Valkyrie');
 C('DWA_02','Ember Apprentice',1,2,3,3,1,'Arthur Rackham','Sparks in his beard, bellows in his hands.','Illustration from The Rhinegold & The Valkyrie','1910','The Rhinegold & The Valkyrie');
-C('DWA_03','Stone Slinger',1,2,4,1,2,'Willy Pogany','A granite pebble at forty paces cracks an iron helm.');
+C('DWA_03','Stone Slinger',1,2,4,1,2,'Gustave Doré','A granite pebble at forty paces cracks an iron helm.','David Slaying Goliath','1866','La Grande Bible de Tours');
 C('DWA_04','Ironclad Miner',2,5,3,1,2,'Francisco Goya','Forged plate thicker than a vault door.','The Forge','c. 1817','The Frick Collection, New York');
 C('DWA_05','Rune Scribe',2,2,4,5,2,'Alessandro Magnasco','One chiseled glyph turns ordinary steel into dragon-bane.','The Alchemist','c. 1700–1740','Nationalmuseum, Stockholm');
-C('DWA_06','Anvil Smith',2,4,5,2,2,'Arthur Rackham','The rhythm of his hammer echoes through seven caverns.');
+C('DWA_06','Anvil Smith',2,4,5,2,2,'Joseph Wright of Derby','The rhythm of his hammer echoes through seven caverns.',"A Blacksmith's Shop",'1771','Yale Center for British Art, New Haven');
 C('DWA_07','Shieldbreaker',3,7,5,1,4,'Viktor Vasnetsov','No oak wall or tower shield survives his twin-headed maul.','Bogatyrs','1898','Tretyakov Gallery, Moscow');
 C('DWA_08','Magma Forgemaster',3,5,4,6,4,'Adolph von Menzel','He tempers blades in the molten veins beneath the Well.','Eisenwalzwerk (Modern Cyclopes)','1872–1875','Alte Nationalgalerie, Berlin');
 C('DWA_09','Clockwork Golem',3,6,5,2,5,'Leonardo da Vinci','Wound with brass keys and fueled by glowing coal.','Studies of Military Tank-like Machines','c. 1485','The British Museum, London');
-C('DWA_10','Deepdelve Thane',4,8,6,3,5,'Willy Pogany','He holds the narrow bridge alone until the clan regroups.');
+C('DWA_10','Deepdelve Thane',4,8,6,3,5,'Mårten Eskil Winge','He holds the narrow bridge alone until the clan regroups.',"Thor's Fight with the Giants",'1872','Nationalmuseum, Stockholm');
 C('DWA_11','Dragon-Slayer Guard',4,7,7,3,6,'Arthur Rackham','His cloak is stitched from scales stripped off the deep wyrms.','Siegfried Slaying Fafnir','1911','Siegfried & The Twilight of the Gods');
 C('DWA_12','Mountain High King',5,9,7,4,7,'Viktor Vasnetsov','Beneath his crown rests the unbroken memory of the first forge.','Tsar Ivan the Terrible','1897','Tretyakov Gallery, Moscow');
 C('DWA_13','Fafnir, Vault Wyrm',6,10,7,6,9,'Arthur Rackham','Greed twisted the ancient guardian into a beast of fire and gold.');
 S('DWA_14','Runic Armor',2,{STR:3},'Albrecht Dürer','Carved in stone, bound in iron.',undefined,'Knight, Death and the Devil','1513','Engraving');
-S('DWA_15','Forge Blast',3,{STR:2,SKL:2},'Willy Pogany','Superheated slag scatters the front line.');
+S('DWA_15','Forge Blast',3,{STR:2,SKL:2},'Philip James de Loutherbourg','Superheated slag scatters the front line.',undefined,'Coalbrookdale by Night','1801','Science Museum, London');
 
 C('HUM_01','Village Squire',1,3,3,1,1,'Howard Pyle','Carrying a borrowed shield and a stubborn dream.');
 C('HUM_02','Crossbow Levy',1,2,4,1,2,'Howard Pyle','Steel bolts level the odds against armored giants.');
@@ -222,6 +222,9 @@ const ARTIST_BIOS={
   'N. C. Wyeth':'American illustrator and muralist known for dramatic scenes of adventure and history.',
   'John Bauer':'Swedish painter and illustrator whose fairy-tale images helped define Nordic folklore art.',
   'Gustave Doré':'French artist and illustrator acclaimed for monumental engravings in classic books.',
+  'Joseph Wright of Derby':'English painter of the Enlightenment celebrated for dramatic candlelit scenes and depictions of scientific inquiry.',
+  'Mårten Eskil Winge':'Swedish painter associated with the Düsseldorf School, known for mythological and Nordic subjects.',
+  'Philip James de Loutherbourg':'Franco-British painter and stage designer known for dramatic landscapes and pioneering theatrical effects.',
   'Sidney Sime':'British artist celebrated for imaginative fantasy illustrations, including work for Lord Dunsany.',
   'Arnold Böcklin':'Swiss Symbolist painter known for mythic subjects and dreamlike landscapes.',
   'Ivan Shishkin':'Russian landscape painter celebrated for detailed forest and woodland scenes.',
@@ -454,11 +457,11 @@ const fid=id=>id.slice(0,3);
 const CARD_ART_FILES={
   ELF:{folder:'Forest',ext:'png'},
   DWA:{folder:'Mountains',files:{
-    DWA_01:'DWA_01.jpg.jpg',DWA_02:'DWA_02.jpg.jpg',DWA_03:'DWA_03.jpg',
-    DWA_04:'DWA_04.jpg',DWA_05:'DWA_05.jpg.jpg',DWA_06:'DWA_06.jpg',
+    DWA_01:'DWA_01.jpg.jpg',DWA_02:'DWA_02.jpg.jpg',DWA_03:'DWA_03.jpg.jpg',
+    DWA_04:'DWA_04.jpg',DWA_05:'DWA_05.jpg.jpg',DWA_06:'DWA_06.jpg.jpg',
     DWA_07:'DWA_07.jpg.jpg',DWA_08:'DWA_08.jpg.jpg',DWA_09:'DWA_09.jpg.jpg',
-    DWA_10:'DWA_10.jpg',DWA_11:'DWA_11.jpg.jpg',DWA_12:'DWA_12.jpg',
-    DWA_13:'DWA_13.jpg',DWA_14:'DWA_14.jpg.jpg',DWA_15:'DWA_15.jpg'
+    DWA_10:'DWA_10.jpg.jpg',DWA_11:'DWA_11.jpg.jpg',DWA_12:'DWA_12.jpg',
+    DWA_13:'DWA_13.jpg',DWA_14:'DWA_14.jpg.jpg',DWA_15:'DWA_15.jpg.jpg'
   }},
   HUM:{folder:'Plains',ext:'png'},
   ORC:{folder:'Abyss',ext:'png'}
