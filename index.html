@@ -193,11 +193,11 @@ C('HUM_06','Royal Outrider',2,4,5,1,3,'N. C. Wyeth','First across the ridge, bri
 C('HUM_07','Order Knight',3,6,5,2,4,'Howard Pyle',"Sworn to the Well's Pact until his final breath.");
 C('HUM_08','Battle Cleric',3,4,4,6,4,'N. C. Wyeth','His mace shines brightest in the deepest catacomb.');
 C('HUM_09','Siege Arcanist',3,2,5,7,3,'Howard Pyle',"Old Merlin's ciphers still shatter stone walls.");
-C('HUM_10','Silver Paladin',4,7,6,5,5,'N. C. Wyeth','Where his banner flies, fear loses its grip.');
-C('HUM_11','Griffin Captain',4,7,7,3,6,'H. J. Ford','Diving from the torch-lit vault with lance leveled.');
-C('HUM_12','High Sovereign',5,8,7,6,7,'Howard Pyle','A crown weighed down by a hundred broken treaties.');
-C('HUM_13','Champion of the Pact',6,9,9,7,8,'N. C. Wyeth','Wielding the reforged blade that sealed the Well.');
-S('HUM_14','Royal Decree',2,{SKL:2},'Howard Pyle','By seal and writ, reinforce the vanguard.','+1 Shop Gold is off while the Shop is disabled.');
+C('HUM_10','Silver Paladin',4,7,6,4,4,'N. C. Wyeth','Where his banner flies, fear loses its grip.');
+C('HUM_11','Griffin Captain',4,7,7,3,5,'H. J. Ford','Diving from the torch-lit vault with lance leveled.');
+C('HUM_12','High Sovereign',5,8,7,5,6,'Howard Pyle','A crown weighed down by a hundred broken treaties.');
+C('HUM_13','Champion of the Pact',6,9,9,6,7,'N. C. Wyeth','Wielding the reforged blade that sealed the Well.');
+S('HUM_14','Royal Decree',2,{SKL:2},'Howard Pyle','By seal and writ, reinforce the vanguard.');
 S('HUM_15','Sunlit Charge',3,{STR:3,FEAR:1},'N. C. Wyeth','Horns sound as the cavalry breaks the dark.');
 
 C('ORC_01','Bog Goblin',1,2,3,1,3,'John Bauer','Small teeth, rusty dagger, zero mercy.');
@@ -219,12 +219,12 @@ S('ORC_15','Cataclysm Roar',3,{FEAR:4},'Gustave Doré','Even paladins drop their
 const ABILITIES={
   sneak:{name:'Sneak',text:'Can attack the player even with Fear below 6.'},
   guard:{name:'Guard',text:'While it is alive, enemies cannot attack your player.'},
-  formation:{name:'Formation',text:'+2 in duels while you have another creature.'},
+  formation:{name:'Formation',text:'+1 in duels while you have another creature.'},
   rage:{name:'Rage',text:'+2 in duels when it attacks.'}
 };
 for(const id of ['ELF_01','ELF_04','ELF_05','ELF_08','ELF_11']) CARDS[id].ability='sneak';
 for(const id of ['DWA_01','DWA_04','DWA_09','DWA_10']) CARDS[id].ability='guard';
-for(const id of ['HUM_01','HUM_04','HUM_07','HUM_10','HUM_11']) CARDS[id].ability='formation';
+for(const id of ['HUM_01','HUM_04','HUM_07','HUM_10']) CARDS[id].ability='formation';
 for(const id of ['ORC_02','ORC_04','ORC_08','ORC_11']) CARDS[id].ability='rage';
 
 const showId=id=>FACTIONS[id.slice(0,3)].code+id.slice(3);
@@ -270,18 +270,18 @@ function toId(file){
   }
   return found;
 }
-const DEFAULT_RULES = {hp:20, boardLimit:5, secondHP:0, catchUp:false};
+const DEFAULT_RULES = {hp:30, boardLimit:5, secondHP:0, catchUp:true};
 const TERROR=6;
 
 function rng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
 
 function newGame({factions, rules={}, seed=Date.now(), first=0}){
   const g={rules:{...DEFAULT_RULES,...rules}, seed, rand:rng(seed), active:first, first, turn:0, winner:null, uid:1, log:[], players:[],
-    stats:{face:[0,0], duel:[0,0], faceHits:[0,0], duels:[0,0], spells:[0,0], sacrifices:[0,0], reshuffles:[0,0]}};
+    stats:{face:[0,0], duel:[0,0], faceHits:[0,0], duels:[0,0], spells:[0,0], sacrifices:[0,0], reshuffles:[0,0], goldEarned:[0,0], goldSpent:[0,0]}};
   for(const f of factions){
     const deck=Object.keys(CARDS).filter(id=>id.startsWith(f+'_'));
     shuffle(deck,g.rand);
-    g.players.push({faction:f, hp:g.rules.hp, deck, hand:deck.splice(0,3), board:[], discard:[], turns:0, essence:0, cap:0, sacrificed:false, attacked:false});
+    g.players.push({faction:f, hp:g.rules.hp, deck, hand:deck.splice(0,3), board:[], discard:[], turns:0, essence:0, cap:0, sacrificed:false, attacked:false, gold:0});
   }
   g.players[1-first].hp+=g.rules.secondHP;
   if(g.rules.catchUp) g.players[1-first].hand.push(g.players[1-first].deck.shift());
@@ -315,12 +315,13 @@ function endTurn(g){
 const statOf = (c,s)=>CARDS[c.cardId].stats[s]+(c.buffs[s]||0);
 const best = c=>Math.max(...STATS.map(s=>statOf(c,s)));
 
-function canSacrifice(g){ const p=me(g); return g.winner===null && !p.sacrificed && !p.attacked && p.hand.length>0; }
+function canSacrifice(g){ const p=me(g); return g.winner===null && !p.sacrificed && !p.attacked && p.hand.length>0 && p.gold>=1; }
 function sacrifice(g,i){
   if(!canSacrifice(g)) return false;
   const p=me(g); const [id]=p.hand.splice(i,1);
-  p.discard.push(id); p.essence++; p.sacrificed=true; g.stats.sacrifices[g.active]++;
-  say(g,'Sacrificed a card for +1 Essence.');
+  p.discard.push(id); p.gold--; p.essence++; p.sacrificed=true;
+  g.stats.sacrifices[g.active]++; g.stats.goldSpent[g.active]++;
+  say(g,'Sacrificed a card and 1 Gold for +1 Essence.');
   return true;
 }
 function canPlay(g,i){
@@ -337,8 +338,11 @@ function play(g,i,targetUid){
   } else {
     const t=p.board.find(c=>c.uid===targetUid); if(!t) return false;
     for(const s in card.buff) t.buffs[s]=(t.buffs[s]||0)+card.buff[s];
+    if(id==='HUM_14'){
+      p.gold++; g.stats.goldEarned[g.active]++;
+    }
     p.discard.push(id); g.stats.spells[g.active]++;
-    say(g,`Cast ${card.name} on ${CARDS[t.cardId].name}.`);
+    say(g,`Cast ${card.name} on ${CARDS[t.cardId].name}.${id==='HUM_14'?' +1 Gold.':''}`);
   }
   p.hand.splice(i,1); p.essence-=card.cost;
   return true;
@@ -358,7 +362,7 @@ function faceBlock(g,c){
 const canFace = (g,uid)=>canAttack(g,uid) && !faceBlock(g,me(g).board.find(x=>x.uid===uid));
 function duelStat(board,c,s,attacking){
   let v=statOf(c,s);
-  if(ability(c)==='formation' && board.length>1) v+=2;
+  if(ability(c)==='formation' && board.length>1) v+=1;
   if(ability(c)==='rage' && attacking) v+=2;
   return v;
 }
@@ -403,7 +407,9 @@ function attackCreature(g,uid,defUid,stat){
     const L=g.players[loserIdx], lc = res.outcome==='win'?d:a;
     L.board=L.board.filter(x=>x!==lc); L.discard.push(lc.cardId);
     g.stats.duel[1-loserIdx]+=Math.min(diff,L.hp);
-    say(g,`${an} (${ta}) vs ${dn} (${td}) on ${stat}: ${CARDS[lc.cardId].name} destroyed, ${diff} damage.`);
+    const winnerIdx=1-loserIdx;
+    g.players[winnerIdx].gold++; g.stats.goldEarned[winnerIdx]++;
+    say(g,`${an} (${ta}) vs ${dn} (${td}) on ${stat}: ${CARDS[lc.cardId].name} destroyed, ${diff} damage. +1 Gold.`);
     damage(g,loserIdx,diff);
   }
   return res;
@@ -428,10 +434,12 @@ function brawlAction(g, mem){
     const room=p.board.length<g.rules.boardLimit;
     const now=strongest(creatures.filter(x=>CARDS[x.id].cost<=p.essence));
     const short=strongest(creatures.filter(x=>CARDS[x.id].cost===p.essence+1));
-    if(room && short && !p.sacrificed && p.hand.length>=2 && (!now || total(short.id)>total(now.id))){
-      const others=p.hand.map((id,i)=>({id,i})).filter(x=>x.i!==short.i);
-      others.sort((a,b)=>(CARDS[a.id].type==='spell'?-1:total(a.id))-(CARDS[b.id].type==='spell'?-1:total(b.id)));
-      return {type:'sacrifice', i:others[0].i};
+    if(room && short && (!now || total(short.id)>total(now.id))){
+      if(canSacrifice(g) && p.hand.length>=2){
+        const others=p.hand.map((id,i)=>({id,i})).filter(x=>x.i!==short.i);
+        others.sort((a,b)=>(CARDS[a.id].type==='spell'?-1:total(a.id))-(CARDS[b.id].type==='spell'?-1:total(b.id)));
+        return {type:'sacrifice', i:others[0].i};
+      }
     }
     mem.summoned=true;
     if(room && now){ mem.played=true; return {type:'play', i:now.i}; }
@@ -512,7 +520,7 @@ async function addArt(files){
 }
 
 /* ---- state ---- */
-const setup=Object.assign({mode:'bot',you:'ELF',them:'ORC',first:'random',catchUp:false,hp:20,joinCode:''},store.get('wp-setup2',{}));
+const setup=Object.assign({mode:'bot',you:'ELF',them:'ORC',first:'random',catchUp:true,hp:30,joinCode:''},store.get('wp-setup3',{}));
 let screen='setup', G=null, sel=null, flash=null, note='', busy=false, game=0;
 let net={peer:null, conn:null, role:null, code:'', status:'', myIdx:0};
 const isOnline=()=>setup.mode==='host'||setup.mode==='join';
@@ -755,7 +763,7 @@ function setupHTML(){
 function heroHTML(i,targetable){
   const p=G.players[i], max=G.rules.hp+(i!==G.first?G.rules.secondHP:0), on=G.active===i;
   const pips=Array.from({length:on?Math.max(p.cap,p.essence):0},(_,k)=>`<i class="${k<p.essence?'on':''}"></i>`).join('');
-  const inner=`<span class="hp">${p.hp}</span><span class="who"><b>${label(i)}</b> · ${fname(i)}<br><span class="small dim">${targetable?'Tap to attack directly':`${p.hand.length} in hand · ${p.deck.length} in deck`}</span><div class="bar"><i style="width:${Math.max(0,100*p.hp/max)}%"></i></div></span><span class="pips" aria-label="${on?p.essence+' Essence':''}">${pips}</span>`;
+  const inner=`<span class="hp">${p.hp}</span><span class="who"><b>${label(i)}</b> · ${fname(i)}<br><span class="small dim">${targetable?`Tap to attack directly · Gold: ${p.gold}`:`${p.hand.length} in hand · ${p.deck.length} in deck · Gold: ${p.gold}`}</span><div class="bar"><i style="width:${Math.max(0,100*p.hp/max)}%"></i></div></span><span class="pips" aria-label="${on?p.essence+' Essence':''}">${pips}</span>`;
   const cls=`hero ${targetable?'target':''} ${flash===i?'hit':''}`;
   return targetable?`<button class="${cls}" style="--f:var(--${p.faction})" data-act="face">${inner}</button>`:`<div class="${cls}" style="--f:var(--${p.faction})">${inner}</div>`;
 }
@@ -769,7 +777,7 @@ function midHTML(){
     let why=''; if(c.cost>p.essence) why=`Needs ${c.cost} Essence, you have ${p.essence}.`; else if(spell&&!p.board.length) why='Summon a creature first.'; else if(!spell&&p.board.length>=G.rules.boardLimit) why='Your board is full.'; if(p.attacked) why='Combat has started. Play cards next turn.';
     return `<div><b>${c.name}</b> <span class="small dim">${spell?'Spell. Lasts this turn. ':''}${c.note||''}</span>${c.ability?`<br><span class="small"><b>${ABILITIES[c.ability].name}:</b> ${ABILITIES[c.ability].text}</span>`:''}<br><i class="small dim">“${c.tale}”</i> <span class="small dim">${c.painting?`Painting: ${c.painting}, ${c.artist}`:`Art: ${c.artist}`}</span></div>
       ${spell&&!why?'<b>Tap one of your creatures to cast it.</b>':''}${why?`<span class="small">${why}</span>`:''}
-      <div class="row">${spell?'':`<button class="primary" data-act="summon" ${canPlay(G,sel.i)?'':'disabled'}>Summon for ${c.cost}</button>`}<button data-act="sac" ${canSacrifice(G)?'':'disabled'}>Sacrifice for +1 Essence</button><button data-act="cancel">Cancel</button></div>`;
+      <div class="row">${spell?'':`<button class="primary" data-act="summon" ${canPlay(G,sel.i)?'':'disabled'}>Summon for ${c.cost}</button>`}<button data-act="sac" ${canSacrifice(G)?'':'disabled'}>Sacrifice + 1 Gold (+1 Essence)</button><button data-act="cancel">Cancel</button></div>`;
   }
   if(sel?.kind==='att'){
     const a=p.board.find(c=>c.uid===sel.uid);
@@ -982,7 +990,7 @@ async function start(){
 app.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   const d=b.dataset;
-  if(d.set){ const [k,v]=d.set.split(':'); if(k==='mode') closeNet(); setup[k]=v; store.set('wp-setup2',setup); return render(); }
+  if(d.set){ const [k,v]=d.set.split(':'); if(k==='mode') closeNet(); setup[k]=v; store.set('wp-setup3',setup); return render(); }
   if(d.act==='start') return start();
   if(d.act==='hostroom') return hostOnlineRoom();
   if(d.act==='joinroom') return joinOnlineRoom();
@@ -1028,7 +1036,7 @@ document.addEventListener('contextmenu',e=>{
   showArtGallery(card.dataset.card);
 });
 app.addEventListener('input',e=>{
-  if(e.target.id==='joincode'){ setup.joinCode=e.target.value.toUpperCase(); store.set('wp-setup2',setup); }
+  if(e.target.id==='joincode'){ setup.joinCode=e.target.value.toUpperCase(); store.set('wp-setup3',setup); }
 });
 app.addEventListener('change',e=>{
   const t=e.target;
@@ -1036,7 +1044,7 @@ app.addEventListener('change',e=>{
   const k=t.dataset.chk; if(!k) return;
   if(k==='catch') setup.catchUp=t.checked;
   if(k==='hp') setup.hp=t.checked?30:20;
-  store.set('wp-setup2',setup); render();
+  store.set('wp-setup3',setup); render();
 });
 
 /* ---- fast 100-match headless playtest simulator ---- */
