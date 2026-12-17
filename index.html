@@ -60,6 +60,10 @@ select,input[type=file]{font:500 1rem var(--body);color:var(--ink);background:va
 .fac small{color:var(--brass);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;z-index:3}
 button[aria-pressed=true]{background:#33505a;border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
 button.fac[aria-pressed=true]{border-bottom-color:var(--f)}
+button.fac[aria-pressed=false]{opacity:.55;filter:saturate(.7);transition:opacity .18s,filter .18s,transform .18s}
+button.fac[aria-pressed=false]:hover{opacity:.9}
+button.fac[aria-pressed=true]{opacity:1;filter:none;border-color:var(--brass)!important;box-shadow:0 0 0 2px var(--brass),0 0 18px rgba(217,173,78,.45)!important;transform:translateY(-2px)}
+button.fac[aria-pressed=true]::after{content:'✓';position:absolute;top:-1px;right:-1px;width:22px;height:22px;border-radius:0 4px 0 8px;background:var(--brass);color:#231a06;font:700 14px/22px var(--body);text-align:center;z-index:5;box-shadow:0 2px 8px #0008}
 label.chk{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 label.chk input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--brass);flex:none}
 .tablewrap{overflow-x:auto}
